@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="app-version" content="1.5.0">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#f1f3f7">
 <meta name="mobile-web-app-capable" content="yes">
@@ -335,6 +336,16 @@ h1{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-si
 @media (prefers-reduced-motion:reduce){.sw-l,.sw-r{animation:none}}
 .calnav:disabled{opacity:.3;cursor:default}
 .ivg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+#gear{position:relative}
+#gear.upd::after{content:"";position:absolute;top:5px;right:5px;width:11px;height:11px;border-radius:50%;background:#ff5a2b;box-shadow:0 0 0 2px var(--surface)}
+.leg button.lgd,.lgd{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.lgd i{margin:0!important}
+.lgd[aria-pressed="false"]{opacity:.38}
+.layhd{display:flex;justify-content:flex-end;gap:8px;margin-top:10px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:20}
+.lay-on{position:relative;outline:2px dashed var(--accent);outline-offset:4px;border-radius:18px}
+.lay-ctl{position:absolute;top:8px;right:8px;display:flex;gap:6px;z-index:6}
+.lay-ctl button{width:40px;height:36px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-size:19px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.lay-ctl button:disabled{opacity:.35}
 </style>
 </head>
 <body>
@@ -395,7 +406,7 @@ h1{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-si
     <div class="chart" id="chart"></div>
     <p class="detail" id="detail" aria-live="polite"></p>
     <button class="rest" id="editDay">Modifier ce jour</button>
-    <p class="hint">Touche un jour pour voir le détail. Barres sous le jour : activités sans répétitions (abdos, course…). 💤 : jour de repos.</p>
+    <p class="hint">Touche un jour pour voir le détail. Barres sous le jour : activités sans répétitions (abdos, course…). Touche un exercice de la légende pour n’afficher que lui (plusieurs possibles). 💤 : jour de repos.</p>
   </section>
   <section>
     <div class="mo"><button id="prev" aria-label="Mois précédent">‹</button><b id="monthLbl"></b><button id="next" aria-label="Mois suivant">›</button></div>
@@ -433,14 +444,16 @@ h1{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-si
     <label style="margin-top:12px">Objectif<select id="bGoal"><option value="0">Maintien du poids</option><option value="-0.15">Perte de poids (−15 %)</option><option value="0.1">Prise de masse (+10 %)</option></select></label>
     <label style="margin-top:12px">Durée d’une séance (min)<input type="number" id="bDur" inputmode="numeric" placeholder="45"></label>
   </section>
-  <div id="bodyRes"></div>
+  <div id="bodyBmi"></div><div id="bodyFood"></div>
 </div>
 
 <div id="tab-timer" hidden>
   <div id="v-menu">
     <button class="mt" id="tmChrono" data-v="chrono"><span class="mi">⏱</span><span><b>Chronomètre</b><span class="ms" id="tsChrono"></span></span><span class="chv">›</span></button>
+    <button class="mt" id="tmCount" data-v="count"><span class="mi">⏳</span><span><b>Minuteur</b><span class="ms" id="tsCount"></span></span><span class="chv">›</span></button>
     <button class="mt" id="tmRest" data-v="rest"><span class="mi">🔁</span><span><b>Minuteur de repos</b><span class="ms" id="tsRest"></span></span><span class="chv">›</span></button>
     <button class="mt" id="tmRounds" data-v="rounds"><span class="mi">🥊</span><span><b>Rounds</b><span class="ms" id="tsRounds"></span></span><span class="chv">›</span></button>
+    <p class="hint" id="awakeNote" style="margin-top:14px"></p>
   </div>
   <div id="v-chrono" hidden>
   <div style="display:flex;justify-content:flex-end"><button class="xbtn tvc" aria-label="Retour au menu">✕</button></div>
@@ -450,6 +463,21 @@ h1{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-si
     <div class="tbtns"><button class="tb start" id="cGo">Démarrer</button><button class="tb reset" id="cReset">Zéro</button></div>
     <div class="laps" id="laps"></div>
   </section>
+  </div>
+  <div id="v-count" hidden>
+    <div style="display:flex;justify-content:flex-end"><button class="xbtn tvc" aria-label="Retour au menu">✕</button></div>
+    <section class="next">
+      <div class="lbl">Minuteur</div>
+      <div class="big tbig" id="mBig">1:00</div>
+      <p class="pill" id="mSub"></p>
+      <div class="prog" id="mProg" hidden><i id="mBar"></i></div>
+      <div class="tbtns"><button class="tb start" id="mGo">Démarrer</button><button class="tb reset" id="mReset">Zéro</button></div>
+    </section>
+    <section>
+      <h2>Durée</h2>
+      <div class="chips" id="mPre"></div>
+      <div class="row"><label>Minutes<input type="number" id="mM" min="0" inputmode="numeric"></label><label>Secondes<input type="number" id="mS" min="0" max="59" inputmode="numeric"></label></div>
+    </section>
   </div>
   <div id="v-rest" hidden>
   <div style="display:flex;justify-content:flex-end"><button class="xbtn tvc" aria-label="Retour au menu">✕</button></div>
@@ -525,6 +553,8 @@ h1{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-si
   <section>
     <h2>Ordre des onglets</h2>
     <div id="tabOrder"></div>
+    <div class="sub2" style="margin-top:16px">Réorganiser l’intérieur d’un onglet</div>
+    <div id="layBox"></div>
     <p class="hint">Le premier onglet est celui qui s’ouvre au lancement de l’appli.</p>
   </section>
   <section>
@@ -535,24 +565,48 @@ h1{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-si
     <button class="rest" id="sndAdd">📁 Ajouter un ou plusieurs sons</button>
     <input type="file" id="sndFile" accept="audio/*" multiple hidden>
     <p class="hint" id="sndInfo">Mp3, m4a ou wav, 1,5 Mo maximum par fichier. Ensuite, choisis-les dans les listes ci-dessus.</p>
-    <label style="margin-top:14px">Volume<input type="range" class="rng" id="sndVol" min="0" max="1" step="0.05"></label>
-    <div class="chips" style="margin-top:12px"><button class="chip" id="vibBtn">Vibration</button></div>
+    <label style="margin-top:14px">Volume du bip<input type="range" class="rng" id="sndVol" min="0" max="1" step="0.05"></label>
+    <div class="chips" style="margin-top:12px"><button class="chip" id="loudBtn">Mode fort</button><button class="chip" id="duckBtn">Baisser la musique</button><button class="chip" id="vibBtn">Vibration</button><button class="chip" id="sndTestAll">▶ Tester le volume</button></div>
+    <p class="hint">« Mode fort » amplifie et compresse le bip pour qu’il passe au-dessus de la musique. Le résultat dépend aussi du volume média de ton téléphone. Une appli web ne peut pas baisser la musique elle-même : « Baisser la musique » essaie de le demander au téléphone (iPhone, expérimental, selon la version).</p>
     <p class="hint">« Démarrage et arrêt » sonne quand tu lances ou arrêtes un chrono. « Tours » sonne à chaque tour du chronomètre, « Rounds » à chaque boucle du minuteur. La vibration ne marche que sur certains téléphones.</p>
+  </section>
+  <section>
+    <h2>Arrière-plan</h2>
+    <div class="chips"><button class="chip" id="ntBtn">Notifications</button></div>
+    <p class="hint" id="bgHint"></p>
+  </section>
+  <section>
+    <h2>Rappel quotidien</h2>
+    <label>Heure du rappel<input type="time" id="dailyTime"></label>
+    <div class="sub2">Jours</div>
+    <div class="chips" id="dailyDays"></div>
+    <button class="go" id="dailyAdd">Ajouter à mon calendrier</button>
+    <button class="rest" id="dailyG">Ouvrir dans Google Agenda</button>
+    <p class="hint" id="dailyMsg"></p>
   </section>
   <section>
     <h2>Messages de récompense</h2>
     <div class="chips"><button class="chip" id="celRec">Nouveaux records</button><button class="chip" id="celBad">Nouveaux badges</button></div>
     <p class="hint">Affiche un message et des confettis quand tu bats un record ou débloques un badge. Désactive ceux que tu ne veux pas voir.</p>
   </section>
+  <section id="updSec" hidden>
+    <h2>Mise à jour</h2>
+    <p class="hint" style="margin:0 0 10px">Version installée : <b id="verNow"></b></p>
+    <p class="hint" id="updMsg2" style="margin:0 0 10px;font-weight:700"></p>
+    <button class="go" id="updGo" hidden style="margin-top:0">Mettre à jour maintenant</button>
+    <button class="rest" id="updChk">Vérifier les mises à jour</button>
+    <p class="hint">Tes séances, réglages et sons sont conservés : seuls les fichiers de l’appli sont remplacés.</p>
+  </section>
   <section>
     <h2>Sauvegarde / Export</h2>
+    <button class="chip sm" id="bkSnd" aria-pressed="true" hidden style="margin-bottom:10px">Inclure mes sons importés</button>
     <button class="go" id="bkExport" style="margin-top:0">Exporter mes données</button>
     <button class="rest" id="bkImport">Importer une sauvegarde</button>
-    <input type="file" id="bkFile" accept=".json,application/json" hidden>
+    <input type="file" id="bkFile" hidden>
     <textarea id="bkText" hidden placeholder="Colle ici le texte de ta sauvegarde"></textarea>
     <button class="rest" id="bkRestoreText" hidden>Restaurer depuis le texte</button>
     <div id="bkConfirm" hidden><div class="row"><button class="go" id="bkConfirmYes" style="margin-top:8px;flex:2;width:auto">Remplacer mes données</button><button class="rest" id="bkConfirmNo" style="margin-top:8px;flex:1;width:auto">Annuler</button></div></div>
-    <p class="hint" id="bkMsg">Exporte tout dans un seul fichier : séances et historique, exercices et objectifs, ordre des onglets, apparence et couleurs, réglages des sons, sons importés, minuteurs et options. Importe-le pour tout retrouver à l’identique sur un nouveau téléphone.</p>
+    <p class="hint" id="bkMsg">Exporte tout dans un seul petit fichier compressé (.ssb) : séances et historique, exercices, ordre des écrans, apparence, réglages, minuteurs et, si tu veux, tes sons. Une année de séances tient en quelques Ko. Importe-le pour tout retrouver à l’identique ; les anciennes sauvegardes (.json) restent lisibles.</p>
   </section>
 </div>
 <div id="tab-day" hidden>
@@ -588,9 +642,9 @@ const BASE = {
 };
 const PAL = ["#d6336c","#7048e8","#c2255c","#5c940d","#e67700","#0b7285"];
 const STORE = "suivi-sport-v1", CFG = "suivi-sport-cfg-v1";
-let log = [], cfg = {custom:[], targets:{pompes:2,tractions:2,dips:1,abdos:1,course:2}, hidden:[], names:{}, theme:"auto", color:"#3b5bdb", body:{sex:"m", age:"", h:"", w:"", act:"1.375", goal:"0", dur:"45"}, sound:{round:"cloche", start:"bip", lap:"tic", rest:"cloche", vol:0.8, vib:true}, weightOn:false, weightEx:{}, celeb:{rec:true, bad:true}, groups:[], progSel:[], chartMode:"days", tileOff:{}, restDays:2, rest:{m:"2", s:"30"}, tabs:["today","prog","body","timer"], timer:{mode:"rounds", h:"3", m:"0", im:"1", is:"0", r:"1000"}};
+let log = [], cfg = {custom:[], targets:{pompes:2,tractions:2,dips:1,abdos:1,course:2}, hidden:[], names:{}, theme:"auto", color:"#3b5bdb", body:{sex:"m", age:"", h:"", w:"", act:"1.375", goal:"0", dur:"45"}, sound:{round:"cloche", start:"bip", lap:"tic", rest:"cloche", tmr:"cloche", vol:0.8, vib:true, loud:true, duck:false}, weightOn:false, weightEx:{}, celeb:{rec:true, bad:true}, groups:[], progSel:[], chartMode:"days", tileOff:{}, restDays:2, count:{m:"1", s:"0"}, chartSel:[], layout:{}, bgKeep:false, notifOn:false, daily:{time:"18:00", days:[1,2,3,4,5,6,0]}, rest:{m:"2", s:"30"}, tabs:["today","prog","body","timer"], timer:{mode:"rounds", h:"3", m:"0", im:"1", is:"0", r:"1000"}};
 try { log = JSON.parse(localStorage.getItem(STORE) || "[]"); } catch (e) {}
-try { const c = JSON.parse(localStorage.getItem(CFG) || "null"); if (c) cfg = {custom:c.custom||[], targets:Object.assign(cfg.targets, c.targets||{}), hidden:c.hidden||[], names:c.names||{}, theme:c.theme||"auto", color:c.color||"#3b5bdb", body:Object.assign(cfg.body, c.body||{}), sound:Object.assign(cfg.sound, (c.sound && c.sound.id && !c.sound.round) ? Object.assign({}, c.sound, {round:c.sound.id}) : (c.sound||{})), tabs:(Array.isArray(c.tabs) && c.tabs.length === 4 && ["today","prog","body","timer"].every(x => c.tabs.includes(x))) ? c.tabs : cfg.tabs, timer:Object.assign(cfg.timer, c.timer||{}), weightOn:!!c.weightOn, weightEx:c.weightEx||{}, celeb:Object.assign(cfg.celeb, c.celeb||{}), groups:Array.isArray(c.groups) ? c.groups : [], progSel:Array.isArray(c.progSel) ? c.progSel : [], chartMode:c.chartMode || "days", tileOff:c.tileOff || {}, restDays:(c.restDays >= 0 && c.restDays <= 6) ? +c.restDays : 2, rest:Object.assign(cfg.rest, c.rest||{})}; } catch (e) {}
+try { const c = JSON.parse(localStorage.getItem(CFG) || "null"); if (c) cfg = {custom:c.custom||[], targets:Object.assign(cfg.targets, c.targets||{}), hidden:c.hidden||[], names:c.names||{}, theme:c.theme||"auto", color:c.color||"#3b5bdb", body:Object.assign(cfg.body, c.body||{}), sound:Object.assign(cfg.sound, (c.sound && c.sound.id && !c.sound.round) ? Object.assign({}, c.sound, {round:c.sound.id}) : (c.sound||{})), tabs:(Array.isArray(c.tabs) && c.tabs.length === 4 && ["today","prog","body","timer"].every(x => c.tabs.includes(x))) ? c.tabs : cfg.tabs, timer:Object.assign(cfg.timer, c.timer||{}), weightOn:!!c.weightOn, weightEx:c.weightEx||{}, celeb:Object.assign(cfg.celeb, c.celeb||{}), groups:Array.isArray(c.groups) ? c.groups : [], progSel:Array.isArray(c.progSel) ? c.progSel : [], chartMode:c.chartMode || "days", tileOff:c.tileOff || {}, restDays:(c.restDays >= 0 && c.restDays <= 6) ? +c.restDays : 2, count:Object.assign({m:"1", s:"0"}, c.count || {}), chartSel:Array.isArray(c.chartSel) ? c.chartSel : [], layout:(c.layout && typeof c.layout === "object") ? c.layout : {}, bgKeep:!!c.bgKeep, notifOn:!!c.notifOn, daily:(c.daily && /^\d\d:\d\d$/.test(c.daily.time || "")) ? {time:c.daily.time, days:Array.isArray(c.daily.days) ? c.daily.days : [1,2,3,4,5,6,0]} : {time:"18:00", days:[1,2,3,4,5,6,0]}, rest:Object.assign(cfg.rest, c.rest||{})}; } catch (e) {}
 const persist = () => { try { localStorage.setItem(STORE, JSON.stringify(log)); } catch (e) {} };
 const saveCfg = () => { try { localStorage.setItem(CFG, JSON.stringify(cfg)); } catch (e) {} };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -623,6 +677,7 @@ const total = e => e.rs ? e.rs.reduce((a,b) => a + b, 0) : e.sets*e.reps;
 const ivSpd = iv => iv.t > 0 ? iv.d * 3.6 / iv.t : 0;
 const ivDist = e => e.iv ? e.iv.n * e.iv.d : 0;
 const fmtI = e => { const v = e.iv; return v.n + "×" + v.d + " m" + (v.t > 0 ? " · " + nfr(v.t) + " s · " + nfr(ivSpd(v)) + " km/h" : ""); };
+const visK = k => { const sel = (cfg.chartSel || []).filter(x => EX[x]); return !sel.length || sel.includes(k); };
 const fmtC = e => e.rs ? (e.rs.length > 6 ? e.rs.length + " séries" : e.rs.join("·")) : e.sets === 1 ? "1 série" : e.sets + "×" + e.reps;
 const nsd = l => { const n = new Set(l.map(e => e.date)).size; return n + (n > 1 ? " séances" : " séance"); };
 const fmtE = e => (e.defi ? e.reps+" reps (défi)" : typeOf(e.ex) === "none" ? "fait ✓" : typeOf(e.ex) === "interval" && e.iv ? fmtI(e) : typeOf(e.ex) === "km" ? e.km+" km" : e.rs ? (e.rs.length > 6 ? e.rs.length+" séries · "+total(e) : e.rs.join(" · ")) : e.sets === 1 ? e.reps+" reps" : e.sets+" × "+e.reps) + (e.w ? " · "+e.w+" kg" : "");
@@ -759,7 +814,9 @@ function renderMonth(){
   });
   h += '<div><span>💤 Repos</span><b>'+new Set(me.filter(e => e.ex==="repos").map(e => e.date)).size+' jours</b></div>';
   document.getElementById("tot").innerHTML = h;
-  document.getElementById("leg").innerHTML = KEYS.filter(inP).map(k => '<span><i style="background:'+EX[k].color+';'+(LIFT.includes(k) ? '' : 'border-radius:2px;height:5px;width:14px')+'"></i>'+nm(k)+'</span>').join("");
+  const csel = (cfg.chartSel || []).filter(x => EX[x]), lg = document.getElementById("leg");
+  lg.innerHTML = (csel.length ? '<button class="lgd" data-k="">Tout afficher</button>' : '') + KEYS.filter(inP).map(k => '<button class="lgd" data-k="'+k+'" aria-pressed="'+(!csel.length || csel.includes(k))+'"><i style="background:'+EX[k].color+';'+(LIFT.includes(k) ? '' : 'border-radius:2px;height:5px;width:14px')+'"></i>'+nm(k)+'</button>').join("");
+  lg.querySelectorAll("button").forEach(b => b.onclick = () => { const k = b.dataset.k; cfg.chartSel = !k ? [] : csel.includes(k) ? csel.filter(x => x !== k) : csel.concat(k); saveCfg(); renderMonth(); });
   renderChart(me); renderCmp(); renderCal();
 }
 
@@ -799,12 +856,12 @@ function renderChart(me){
   src.filter(e => e.ex !== "repos").forEach(e => { ((by[e.date] = by[e.date]||{})[e.ex] = by[e.date][e.ex]||[]).push(e); });
   const CW = fit ? Math.min(48, Math.max(8, Math.floor(avail / n))) : 34, W = n*CW, H = 220, T = 14, B = 46;
   const sum = (d,k) => (by[d]&&by[d][k]||[]).reduce((a,e) => a+total(e), 0);
-  const max = Math.max(1, ...days.flatMap(d => LIFT.map(k => sum(d,k)))) * 1.1;
+  const max = Math.max(1, ...days.flatMap(d => LIFT.filter(visK).map(k => sum(d,k)))) * 1.1;
   const x = i => CW*i + CW/2, yv = v => T + (H-T-B)*(1-v/max);
   let s = '<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Évolution">';
   days.forEach((d,i) => { if (rest.has(d)) s += '<rect x="'+(x(i)-CW/2+1)+'" y="'+T+'" width="'+(CW-2)+'" height="'+(H-B-T)+'" rx="'+(fit ? 3 : 6)+'" fill="var(--mute)" opacity=".18"/>' + (fit ? '' : '<text x="'+x(i)+'" y="'+(T+18)+'" text-anchor="middle" font-size="13">💤</text>'); });
   s += '<line x1="0" x2="'+W+'" y1="'+(H-B)+'" y2="'+(H-B)+'" stroke="var(--line)"/><line id="sel" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--mute)" stroke-dasharray="3 3"/>';
-  LIFT.forEach(k => {
+  LIFT.filter(visK).forEach(k => {
     const pts = days.map((d,i) => sum(d,k) ? [x(i), yv(sum(d,k))] : null).filter(Boolean);
     if (pts.length > 1) s += '<path d="'+pts.map((p,i) => (i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ")+'" fill="none" stroke="'+EX[k].color+'" stroke-width="'+(fit ? 2 : 2.5)+'" stroke-linejoin="round"/>';
     pts.forEach(p => s += '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(fit ? 2.5 : 4)+'" fill="'+EX[k].color+'"/>');
@@ -814,7 +871,7 @@ function renderChart(me){
     if (!fit && (dd.getDate() === 1 || i === 0)) s += '<line x1="'+(x(i)-CW/2)+'" x2="'+(x(i)-CW/2)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--line)" stroke-dasharray="2 3"/><text x="'+(x(i)-CW/2+4)+'" y="'+(T+10)+'" font-size="10" font-weight="700" fill="var(--mute)">'+dd.toLocaleDateString("fr-FR",{month:"short"}).replace(".","")+'</text>';
     if (!fit) s += '<text x="'+x(i)+'" y="'+(H-32)+'" text-anchor="middle" font-size="10" font-weight="700" fill="'+col+'">'+dd.toLocaleDateString("fr-FR",{weekday:"short"}).replace(".","")+'</text>';
     if (!fit || dd.getDate() === 1 || dd.getDate() % 5 === 0 || isT) s += '<text x="'+x(i)+'" y="'+(fit ? H-24 : H-19)+'" text-anchor="middle" font-size="'+(fit ? 10 : 11)+'" font-weight="'+(isT?700:400)+'" fill="'+col+'">'+dd.getDate()+'</text>';
-    const oth = KEYS.filter(k => typeOf(k) !== "reps" && by[d] && by[d][k]), bw = Math.min(13, (CW-2)/Math.max(1, oth.length));
+    const oth = KEYS.filter(k => typeOf(k) !== "reps" && visK(k) && by[d] && by[d][k]), bw = Math.min(13, (CW-2)/Math.max(1, oth.length));
     oth.forEach((k,j) => { s += '<rect x="'+(x(i)-oth.length*bw/2+j*bw+1)+'" y="'+(H-10)+'" width="'+Math.max(2, bw-2)+'" height="5" rx="2" fill="'+EX[k].color+'"/>'; });
     s += '<rect class="pt" data-i="'+i+'" x="'+(x(i)-CW/2)+'" y="0" width="'+CW+'" height="'+H+'" fill="transparent" tabindex="0" role="button" aria-label="Détail du '+dd.getDate()+'"/>';
   });
@@ -823,7 +880,7 @@ function renderChart(me){
   const show = i => {
     const d = days[i], line = el.querySelector("#sel"); selDay = d;
     line.setAttribute("x1", x(i)); line.setAttribute("x2", x(i));
-    const parts = KEYS.filter(k => by[d] && by[d][k]).map(k => EX[k].name+(typeOf(k) === "none" ? "" : typeOf(k) === "interval" ? " "+by[d][k].map(fmtI).join(" + ") : " "+r1(by[d][k].reduce((a,e) => a+(typeOf(k) === "km" ? e.km : total(e)),0))+(typeOf(k) === "km" ? " km" : "")+(typeOf(k) === "reps" ? " ("+by[d][k].map(fmtC).join(" + ")+")" : "")));
+    const parts = KEYS.filter(k => visK(k) && by[d] && by[d][k]).map(k => EX[k].name+(typeOf(k) === "none" ? "" : typeOf(k) === "interval" ? " "+by[d][k].map(fmtI).join(" + ") : " "+r1(by[d][k].reduce((a,e) => a+(typeOf(k) === "km" ? e.km : total(e)),0))+(typeOf(k) === "km" ? " km" : "")+(typeOf(k) === "reps" ? " ("+by[d][k].map(fmtC).join(" + ")+")" : "")));
     det.textContent = fmtDate(d)+" : "+(rest.has(d) ? "jour de repos" : parts.length ? parts.join(" · ") : "rien d’enregistré");
   };
   el.querySelectorAll(".pt").forEach(r => {
@@ -841,11 +898,11 @@ function renderYear(el, det){
   ye.forEach(e => { const k = e.date.slice(0,7); ((by[k] = by[k] || {})[e.ex] = by[k][e.ex] || []).push(e); });
   const avail = Math.max(240, el.clientWidth || 300), CW = Math.max(24, Math.min(64, Math.floor(avail / mons.length))), W = mons.length*CW, H = 220, T = 14, B = 46;
   const sum = (mk,k) => (by[mk] && by[mk][k] || []).reduce((a,e) => a + total(e), 0);
-  const max = Math.max(1, ...mons.flatMap(mk => LIFT.map(k => sum(mk,k)))) * 1.1;
+  const max = Math.max(1, ...mons.flatMap(mk => LIFT.filter(visK).map(k => sum(mk,k)))) * 1.1;
   const x = i => CW*i + CW/2, yv = v => T + (H-T-B)*(1 - v/max);
   let s = '<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Évolution de l’année '+y+'">';
   s += '<line x1="0" x2="'+W+'" y1="'+(H-B)+'" y2="'+(H-B)+'" stroke="var(--line)"/><line id="sel" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--mute)" stroke-dasharray="3 3"/>';
-  LIFT.forEach(k => {
+  LIFT.filter(visK).forEach(k => {
     const pts = mons.map((mk,i) => sum(mk,k) ? [x(i), yv(sum(mk,k))] : null).filter(Boolean);
     if (pts.length > 1) s += '<path d="'+pts.map((p,i) => (i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ")+'" fill="none" stroke="'+EX[k].color+'" stroke-width="2.5" stroke-linejoin="round"/>';
     pts.forEach(p => s += '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="'+EX[k].color+'"/>');
@@ -853,7 +910,7 @@ function renderYear(el, det){
   mons.forEach((mk,i) => {
     const isC = mk === cmk, fut = mk > cmk, col = isC ? "var(--accent)" : "var(--mute)", nmz = new Date(y, i, 1).toLocaleDateString("fr-FR", {month:"short"}).replace(".", "");
     s += '<text x="'+x(i)+'" y="'+(H-24)+'" text-anchor="middle" font-size="10" font-weight="'+(isC ? 800 : 700)+'" fill="'+col+'" opacity="'+(fut ? .45 : 1)+'">'+nmz+'</text>';
-    const oth = KEYS.filter(k => typeOf(k) !== "reps" && by[mk] && by[mk][k]), bw = Math.min(13, (CW-4)/Math.max(1, oth.length));
+    const oth = KEYS.filter(k => typeOf(k) !== "reps" && visK(k) && by[mk] && by[mk][k]), bw = Math.min(13, (CW-4)/Math.max(1, oth.length));
     oth.forEach((k,j) => { s += '<rect x="'+(x(i)-oth.length*bw/2+j*bw+1)+'" y="'+(H-10)+'" width="'+Math.max(2, bw-2)+'" height="5" rx="2" fill="'+EX[k].color+'"/>'; });
     s += '<rect class="pt" data-i="'+i+'" x="'+(x(i)-CW/2)+'" y="0" width="'+CW+'" height="'+H+'" fill="transparent" tabindex="0" role="button" aria-label="Détail de '+nmz+'"/>';
   });
@@ -862,7 +919,7 @@ function renderYear(el, det){
   const show = i => {
     const mk = mons[i], line = el.querySelector("#sel");
     line.setAttribute("x1", x(i)); line.setAttribute("x2", x(i));
-    const parts = KEYS.filter(k => by[mk] && by[mk][k]).map(k => {
+    const parts = KEYS.filter(k => visK(k) && by[mk] && by[mk][k]).map(k => {
       const l = by[mk][k], ty = typeOf(k);
       return EX[k].name + " " + (ty === "reps" ? r1(l.reduce((a,e) => a + total(e), 0)).toLocaleString("fr-FR") + " reps (" + nsd(l) + ")" : ty === "km" ? r1(l.reduce((a,e) => a + e.km, 0)) + " km" : ty === "interval" ? r1(l.reduce((a,e) => a + ivDist(e), 0) / 1000) + " km (" + nsd(l) + ")" : new Set(l.map(e => e.date)).size + " séances");
     });
@@ -909,7 +966,7 @@ function renderGroups(){
   });
 }
 function renderSettings(){
-  renderGroups();
+  renderGroups(); renderBkSnd();
   const box = document.getElementById("exList");
   box.innerHTML = KEYS.map(k => '<div class="exrow"><i style="background:'+EX[k].color+'"></i><input type="text" class="nmIn" data-k="'+k+'" value="'+esc(EX[k].name)+'" maxlength="24" aria-label="Nom"><input type="number" class="tg" min="0" max="7" data-k="'+k+'" value="'+EX[k].target+'" aria-label="Séances par semaine">'+'<button class="chip tl" data-t="'+k+'" aria-pressed="'+showTile(k)+'" aria-label="Afficher la tuile de la semaine">Tuile</button>'+(typeOf(k) === "reps" ? '<button class="chip wk" data-w="'+k+'" aria-pressed="'+wOn(k)+'" aria-label="Saisie du poids">kg</button>' : '')+'<button class="del" data-del="'+k+'">'+(delArmed === k ? "Confirmer" : "×")+'</button></div>').join("");
   box.querySelectorAll(".nmIn").forEach(i => i.onchange = () => {
@@ -1061,7 +1118,7 @@ function saveUI(){
   try {
     localStorage.setItem(UIKEY, JSON.stringify({
       tab: ["today","prog","body","timer"].includes(curTab) ? curTab : lastTab, view: timerView,
-      C:{running:C.running, t0:C.t0, acc:C.acc, laps:C.laps},
+      C:{running:C.running, t0:C.t0, acc:C.acc, laps:C.laps}, M:{running:M.running, t0:M.t0, acc:M.acc, done:M.done},
       T:{running:T.running, t0:T.t0, acc:T.acc, fired:T.fired, done:T.done},
       R:{phase:R.phase, restEnd:R.restEnd, setStart:R.setStart, sets:R.sets, reps:R.reps, ws:R.ws, summary:R.summary, ex:R.ex}
     }));
@@ -1069,16 +1126,18 @@ function saveUI(){
 }
 let timerView = "menu";
 function resetIdleTimers(){
+  if (!M.running) Object.assign(M, {running:false, t0:0, acc:0, done:false});
   if (!C.running) Object.assign(C, {running:false, t0:0, acc:0, laps:[]});
   if (!T.running) Object.assign(T, {running:false, t0:0, acc:0, fired:-1, done:false, saved:false});
   if (R.phase === "idle") Object.assign(R, {sets:[], reps:[], ws:[], summary:null, saved:null, msg:""});
   sync();
 }
 function timerStarted(v){
-  return v === "chrono" ? (C.running || C.acc > 0) : v === "rest" ? (R.phase !== "idle" || !!R.summary) : v === "rounds" ? (T.running || T.acc > 0 || T.done) : false;
+  return v === "chrono" ? (C.running || C.acc > 0) : v === "rest" ? (R.phase !== "idle" || !!R.summary) : v === "rounds" ? (T.running || T.acc > 0 || T.done) : v === "count" ? (M.running || M.acc > 0 || M.done) : false;
 }
 function setTab(n){
   const prevTab = curTab;
+  if (layEdit && layEdit !== n) { layEdit = null; renderLayUI(); }
   if (prevTab === "timer" && n !== "timer" && timerView === "menu") resetIdleTimers();
   if (n === "timer" && prevTab !== "timer" && !(timerView !== "menu" && timerStarted(timerView))) timerView = "menu";
   if (prevTab) SCROLLS[prevTab] = window.scrollY || 0;
@@ -1092,7 +1151,8 @@ function setTab(n){
   if (n === "set") { delArmed = null; renderSettings(); renderTabOrder(); }
   if (n === "day") renderDay();
   if (n === "prog") renderMonth();
-  if (n === "timer") { applyTimerView(); renderChrono(); renderRest(); renderTimer(); }
+  if (n === "timer") { applyTimerView(); renderChrono(); renderRest(); renderTimer(); renderCount(); }
+  syncWake();
   refreshWheels(document.getElementById("tab-"+n));
   const y = restore ? (SCROLLS[n] || 0) : 0;
   window.scrollTo(0, y);
@@ -1165,8 +1225,8 @@ document.getElementById("addEx").onclick = () => {
 
 const byId = id => document.getElementById(id);
 function renderBody(){
-  const b = cfg.body, age = +b.age, h = +b.h, w = +b.w, dur = +b.dur || 45, out = byId("bodyRes");
-  if (!(age > 0 && h > 0 && w > 0)) { out.innerHTML = '<section><p class="empty" style="margin:0">Renseigne ton âge, ta taille et ton poids pour voir tes résultats.</p></section>'; return; }
+  const b = cfg.body, age = +b.age, h = +b.h, w = +b.w, dur = +b.dur || 45, out = byId("bodyBmi");
+  if (!(age > 0 && h > 0 && w > 0)) { out.innerHTML = '<section><p class="empty" style="margin:0">Renseigne ton âge, ta taille et ton poids pour voir tes résultats.</p></section>'; byId("bodyFood").innerHTML = ""; return; }
   const m = h/100, bmi = w/(m*m), fr = n => Math.round(n).toLocaleString("fr-FR");
   const cat = bmi < 18.5 ? ["Maigreur","#4dabf7"] : bmi < 25 ? ["Corpulence normale","#2f9e44"] : bmi < 30 ? ["Surpoids","#e67700"] : ["Obésité","#e03131"];
   const bmr = 10*w + 6.25*h - 5*age + (b.sex === "f" ? -161 : 5);
@@ -1179,7 +1239,8 @@ function renderBody(){
   out.innerHTML =
     '<section><h2>IMC</h2><div class="bmi">'+bmi.toFixed(1).replace(".", ",")+'</div><div style="font-weight:700;color:'+cat[1]+'">'+cat[0]+'</div><div class="gauge"><i style="left:'+pos+'%"></i></div>'
     + '<p class="note" style="margin-top:6px">Poids de forme pour '+h+' cm : '+fr(18.5*m*m)+' à '+fr(24.9*m*m)+' kg. L’IMC ne distingue pas le muscle de la graisse : en musculation, il peut paraître trop élevé.</p></section>'
-    + '<section><h2>À manger par jour</h2><div class="kc">'+card(rest, "Jour de repos", "", 0.035*w)+card(sport, "Jour de sport", "sp", 0.035*w + 0.5)+'</div>'
+  ;
+  byId("bodyFood").innerHTML = '<section><h2>À manger par jour</h2><div class="kc">'+card(rest, "Jour de repos", "", 0.035*w)+card(sport, "Jour de sport", "sp", 0.035*w + 0.5)+'</div>'
     + '<p class="note">Métabolisme de base : '+fr(bmr)+' kcal. Estimations (formule de Mifflin-St Jeor, séance de '+dur+' min ≈ '+fr(6*w*dur/60)+' kcal). Ce n’est pas un avis médical.</p></section>';
 }
 (function(){
@@ -1192,13 +1253,34 @@ function renderBody(){
   sx(); renderBody();
 })();
 // ---------- Sons ----------
-let AC = null;
-function audio(){ if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === "suspended") AC.resume(); return AC; }
+let AC = null, MG = null;
+function audio(){
+  if (!AC) {
+    try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+    if (AC) {
+      MG = AC.createGain();
+      const cp = AC.createDynamicsCompressor(), ws = AC.createWaveShaper();
+      cp.threshold.value = -14; cp.knee.value = 8; cp.ratio.value = 14; cp.attack.value = 0.002; cp.release.value = 0.12;
+      const curve = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i/512 - 1; curve[i] = Math.tanh(x*1.4) / Math.tanh(1.4); }
+      ws.curve = curve; try { ws.oversample = "2x"; } catch (e) {}
+      MG.connect(cp); cp.connect(ws); ws.connect(AC.destination);
+    }
+  }
+  if (AC && AC.state === "suspended") AC.resume();
+  return AC;
+}
+const masterGain = () => (+cfg.sound.vol || 0) * (cfg.sound.loud ? 3 : 1.4);
 function tone(f, t0, dur, type, vol){
   const o = AC.createOscillator(), g = AC.createGain();
   o.type = type; o.frequency.value = f;
-  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol*1.6), t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(MG); o.start(t0); o.stop(t0 + dur + 0.05);
+}
+function sweep(f0, f1, t0, dur, type, vol){
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol*1.6), t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(MG); o.start(t0); o.stop(t0 + dur + 0.05);
 }
 const SND = {
   bip:{name:"Bip", f:(t,v) => tone(880, t, .16, "square", v*.3)},
@@ -1207,7 +1289,9 @@ const SND = {
   gong:{name:"Gong", f:(t,v) => { tone(196, t, 2.2, "sine", v*.8); tone(392, t, 1.6, "sine", v*.4); tone(588, t, 1.1, "sine", v*.25); }},
   sonar:{name:"Sonar", f:(t,v) => tone(1000, t, .6, "sine", v*.8)},
   klaxon:{name:"Klaxon", f:(t,v) => tone(440, t, .4, "sawtooth", v*.25)},
-  tic:{name:"Tic", f:(t,v) => tone(1800, t, .06, "square", v*.3)}
+  tic:{name:"Tic", f:(t,v) => tone(1800, t, .06, "square", v*.3)},
+  alerte:{name:"Alerte (percutant)", f:(t,v) => { [0, .16, .32].forEach(o => tone(2600, t + o, .11, "square", v*.5)); }},
+  sirene:{name:"Sirène", f:(t,v) => { sweep(900, 1900, t, .45, "sawtooth", v*.35); sweep(1900, 900, t + .45, .45, "sawtooth", v*.35); }}
 };
 const CSND2 = "suivi-sport-snd-v2";
 let lib = []; const BUFS = {};
@@ -1215,17 +1299,18 @@ const saveLib = () => { try { localStorage.setItem(CSND2, JSON.stringify(lib)); 
 const b64buf = d => { const bin = atob(d.split(",")[1]), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
 const decode = buf => new Promise((ok, no) => { const ac = audio(); if (!ac) return no(); const p = ac.decodeAudioData(buf, ok, no); if (p && p.catch) p.catch(no); });
 function playSnd(id, kind){
-  const ac = audio(), v = +cfg.sound.vol;
+  const ac = audio(), v = 1;
   if (!id || id === "none") return;
   if (ac) {
-    const t = ac.currentTime + 0.02;
-    if (id.startsWith("custom:")) { const buf = BUFS[id.slice(7)]; if (buf) { const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = buf; g.gain.value = v; src.connect(g); g.connect(ac.destination); src.start(t); src.stop(t + 8); } }
+    try { if (navigator.audioSession) navigator.audioSession.type = cfg.sound.duck ? "transient" : "ambient"; } catch (e) {}
+    const t = ac.currentTime + 0.02; MG.gain.setValueAtTime(masterGain(), t);
+    if (id.startsWith("custom:")) { const buf = BUFS[id.slice(7)]; if (buf) { const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = buf; g.gain.value = v; src.connect(g); g.connect(MG); src.start(t); src.stop(t + 8); } }
     else { const sn = SND[id]; if (sn) { sn.f(t, v); if (kind === "end") { sn.f(t + .8, v); sn.f(t + 1.6, v); } } }
   }
   if (cfg.sound.vib && navigator.vibrate) { try { navigator.vibrate(kind === "end" ? [200,100,200,100,400] : 150); } catch (e) {} }
 }
 const playSound = kind => playSnd(cfg.sound.round, kind);
-const ROLES = [["start","Démarrage et arrêt"],["lap","Tours"],["round","Rounds (boucles)"],["rest","Fin du repos (minuteur de repos)"]];
+const ROLES = [["start","Démarrage et arrêt"],["lap","Tours"],["round","Rounds (boucles)"],["rest","Fin du repos (minuteur de repos)"],["tmr","Fin du minuteur"]];
 function sndOptions(sel){
   return '<option value="none">Aucun</option>' + Object.keys(SND).map(k => '<option value="'+k+'"'+(sel === k ? ' selected' : '')+'>'+SND[k].name+'</option>').join("")
     + lib.map(x => '<option value="custom:'+x.id+'"'+(sel === "custom:"+x.id ? ' selected' : '')+'>Mon son : '+esc(x.name)+'</option>').join("");
@@ -1239,12 +1324,12 @@ function renderSoundRows(){
   L.innerHTML = lib.length ? lib.map(x => '<div class="srow2"><span>🎵 '+esc(x.name)+'</span><button class="chip" data-pl="'+x.id+'" aria-label="Écouter">▶</button><button class="chip" data-rm="'+x.id+'">Supprimer</button></div>').join("") : '<p class="hint" style="margin:0 0 8px">Aucun son importé.</p>';
   L.querySelectorAll("[data-pl]").forEach(b => b.onclick = () => playSnd("custom:"+b.dataset.pl));
   L.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => {
-    const id = b.dataset.rm, def = {start:"bip", lap:"tic", round:"cloche", rest:"cloche"};
+    const id = b.dataset.rm, def = {start:"bip", lap:"tic", round:"cloche", rest:"cloche", tmr:"cloche"};
     lib = lib.filter(x => x.id !== id); delete BUFS[id]; saveLib();
     ROLES.forEach(([k]) => { if (cfg.sound[k] === "custom:"+id) cfg.sound[k] = def[k]; });
     saveCfg(); renderSoundRows();
   });
-  byId("vibBtn").setAttribute("aria-pressed", !!cfg.sound.vib);
+  byId("vibBtn").setAttribute("aria-pressed", !!cfg.sound.vib); byId("loudBtn").setAttribute("aria-pressed", !!cfg.sound.loud); byId("duckBtn").setAttribute("aria-pressed", !!cfg.sound.duck);
 }
 async function loadCustom(){
   try {
@@ -1275,6 +1360,9 @@ byId("sndFile").onchange = async e => {
 byId("sndVol").value = cfg.sound.vol;
 byId("sndVol").oninput = e => { cfg.sound.vol = +e.target.value; saveCfg(); };
 byId("vibBtn").onclick = () => { cfg.sound.vib = !cfg.sound.vib; saveCfg(); renderSoundRows(); };
+byId("loudBtn").onclick = () => { cfg.sound.loud = !cfg.sound.loud; saveCfg(); renderSoundRows(); playSnd(cfg.sound.round); };
+byId("duckBtn").onclick = () => { cfg.sound.duck = !cfg.sound.duck; saveCfg(); renderSoundRows(); playSnd(cfg.sound.round); };
+byId("sndTestAll").onclick = () => playSnd(cfg.sound.round, "round");
 renderSoundRows(); loadCustom();
 
 const TABN = {today:"Aujourd’hui", prog:"Progression", body:"Énergie", timer:"Chrono"};
@@ -1287,13 +1375,15 @@ function renderTabOrder(){
 
 // ---------- Chrono / Rounds ----------
 const C = {running:false, t0:0, acc:0, laps:[]};
+const M = {running:false, t0:0, acc:0, done:false};
 const R = {phase:"idle", restEnd:0, setStart:0, sets:[], reps:[], ws:[], summary:null, saved:null, msg:"", ex:""};
 const T = {running:false, t0:0, acc:0, fired:-1, done:false, wl:null, wlOk:null, big:"0:00"};
 let tiv = null;
 const celapsed = () => C.acc + (C.running ? Date.now() - C.t0 : 0);
 const elapsed = () => T.acc + (T.running ? Date.now() - T.t0 : 0);
 const started = () => T.running || T.acc > 0 || T.done;
-const anyRunning = () => C.running || T.running || R.phase !== "idle";
+const anyRunning = () => C.running || T.running || M.running || R.phase !== "idle";
+const needAwake = () => anyRunning() || curTab === "timer";
 function fmtT(ms, up){
   const sec = Math.max(0, up ? Math.floor(ms/1000) : Math.ceil(ms/1000)), h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), x = sec%60;
   return (h ? h+":"+pad(m) : String(m)) + ":" + pad(x);
@@ -1308,30 +1398,34 @@ async function wake(){
   renderTimer();
 }
 function unwake(){ try { if (T.wl) T.wl.release(); } catch (e) {} T.wl = null; T.wlOk = null; }
+function syncWake(){ if (needAwake() && !T.wl && T.wlOk === null) wake(); if (!needAwake()) unwake(); }
 function sync(){
   if (anyRunning() && !tiv) tiv = setInterval(tick, 200);
   if (!anyRunning() && tiv) { clearInterval(tiv); tiv = null; }
-  if (anyRunning() && !T.wl && T.wlOk === null) wake();
-  if (!anyRunning()) unwake();
-  renderChrono(); renderTimer(); renderRest();
+  syncWake();
+  renderChrono(); renderTimer(); renderRest(); renderCount();
   saveUI();
 }
 function applyTimerView(){
-  ["menu","chrono","rest","rounds"].forEach(v => { byId("v-" + v).hidden = v !== timerView; });
+  ["menu","chrono","count","rest","rounds"].forEach(v => { byId("v-" + v).hidden = v !== timerView; });
   renderTimerMenu();
 }
-function showTimerView(v){ timerView = v; applyTimerView(); renderChrono(); renderRest(); renderTimer(); window.scrollTo(0, 0); saveUI(); }
+function showTimerView(v){ timerView = v; applyTimerView(); renderChrono(); renderRest(); renderTimer(); renderCount(); window.scrollTo(0, 0); saveUI(); }
 function renderTimerMenu(){
   const n = R.sets.length + 1, cp = C.running || C.acc > 0, rn = T.running || (T.acc > 0 && !T.done);
   byId("tsChrono").textContent = C.running ? "En cours · " + fmtT(celapsed(), true) : C.acc ? "En pause · " + fmtT(celapsed(), true) : "Démarrer, arrêter, tours";
   byId("tsRest").textContent = R.phase === "rest" ? "Repos · " + fmtT(R.restEnd - Date.now(), false) : R.phase === "set" ? "Série " + n + " en cours · " + fmtT(Date.now() - R.setStart, true) : R.summary ? "Séance terminée" : "Série, repos, série…";
   byId("tsRounds").textContent = T.running ? "En cours · " + T.big : rn ? "En pause · " + T.big : T.done ? "Terminé 🎉" : "Un bip à chaque round";
+  const mn = M.running || (M.acc > 0 && !M.done);
+  byId("tsCount").textContent = M.running ? "En cours · " + fmtT(Math.max(0, mTotal() - mElapsed()), false) : mn ? "En pause · " + fmtT(Math.max(0, mTotal() - mElapsed()), false) : M.done ? "Terminé 🎉" : "Compte à rebours";
+  byId("tmCount").classList.toggle("live", M.running);
+  byId("awakeNote").textContent = (curTab !== "timer" && !anyRunning()) ? "" : T.wl ? "💡 Écran maintenu allumé." : T.wlOk === false ? "⚠ Ce navigateur ne peut pas garder l’écran allumé : règle la mise en veille de ton téléphone sur « jamais »." : "";
   byId("tmChrono").classList.toggle("live", C.running); byId("tmRest").classList.toggle("live", R.phase !== "idle"); byId("tmRounds").classList.toggle("live", T.running);
 }
 function renderMini(){
-  const rr = T.running || (T.acc > 0 && !T.done), cc = C.running || C.acc > 0, rs = R.phase !== "idle", mini = byId("mini");
-  mini.hidden = !(rr || cc || rs);
-  mini.textContent = "⏱ " + (rr ? T.big : rs ? (R.phase === "rest" ? fmtT(R.restEnd - Date.now(), false) : fmtT(Date.now() - R.setStart, true)) : fmtT(celapsed(), true));
+  const rr = T.running || (T.acc > 0 && !T.done), cc = C.running || C.acc > 0, rs = R.phase !== "idle", mc = M.running || (M.acc > 0 && !M.done), mini = byId("mini");
+  mini.hidden = !(rr || cc || rs || mc);
+  mini.textContent = "⏱ " + (rr ? T.big : rs ? (R.phase === "rest" ? fmtT(R.restEnd - Date.now(), false) : fmtT(Date.now() - R.setStart, true)) : mc ? fmtT(Math.max(0, mTotal() - mElapsed()), false) : fmtT(celapsed(), true));
   renderTimerMenu();
 }
 const fmtLap = ms => { const q = Math.floor(ms/100), m = Math.floor(q/600), x = (q % 600)/10; return m + ":" + x.toFixed(1).padStart(4, "0"); };
@@ -1371,16 +1465,17 @@ function renderTimer(){
   renderMini();
 }
 function tick(){
-  if (R.phase === "rest" && Date.now() >= R.restEnd) { R.phase = "set"; R.setStart = Date.now(); playSnd(cfg.sound.rest); }
+  if (M.running && mElapsed() >= mTotal()) { M.acc = mTotal(); M.running = false; M.done = true; playSnd(cfg.sound.tmr, "end"); notify("Minuteur terminé ⏳"); sync(); return; }
+  if (R.phase === "rest" && Date.now() >= R.restEnd) { R.phase = "set"; R.setStart = Date.now(); playSnd(cfg.sound.rest); notify("Repos terminé : série " + (R.sets.length + 1) + " !"); }
   if (T.running) {
     const rc = roundsCfg(), el = elapsed();
     if (rc.N) {
       const k = Math.floor(el / rc.I);
-      if (k >= rc.N) { T.acc = rc.N*rc.I; T.running = false; T.done = true; playSound("end"); sync(); return; }
-      if (k > T.fired) { T.fired = k; playSound("round"); }
+      if (k >= rc.N) { T.acc = rc.N*rc.I; T.running = false; T.done = true; playSound("end"); notify("Rounds terminés 🎉"); sync(); return; }
+      if (k > T.fired) { T.fired = k; playSound("round"); notify("Round " + (k + 1) + " / " + rc.N); }
     }
   }
-  renderChrono(); renderTimer(); renderRest();
+  renderChrono(); renderTimer(); renderRest(); renderCount();
 }
 function toggleC(){
   audio();
@@ -1401,9 +1496,9 @@ function toggleT(){
 function resetT(){ Object.assign(T, {running:false, t0:0, acc:0, fired:-1, done:false, saved:false}); sync(); }
 byId("cGo").onclick = toggleC; byId("cReset").onclick = () => C.running ? lapC() : resetC();
 byId("tGo").onclick = toggleT; byId("tReset").onclick = resetT;
-byId("mini").onclick = () => { setTab("timer"); showTimerView(T.running || (T.acc > 0 && !T.done) ? "rounds" : R.phase !== "idle" ? "rest" : "chrono"); };
+byId("mini").onclick = () => { setTab("timer"); showTimerView(T.running || (T.acc > 0 && !T.done) ? "rounds" : R.phase !== "idle" ? "rest" : (M.running || (M.acc > 0 && !M.done)) ? "count" : "chrono"); };
 [["tH","h"],["tM","m"],["tIm","im"],["tIs","is"],["tR","r"]].forEach(([id,k]) => { byId(id).value = cfg.timer[k]; byId(id).addEventListener("input", () => { cfg.timer[k] = byId(id).value; saveCfg(); renderTimer(); }); });
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && anyRunning()) { tick(); if (!T.wl) { T.wlOk = null; wake(); } } });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && needAwake()) { if (anyRunning()) tick(); if (!T.wl) { T.wlOk = null; wake(); } } });
 
 const restMs = () => ((+cfg.rest.m || 0)*60 + (+cfg.rest.s || 0))*1000;
 const restEx = () => (cfg.rest.ex && EX[cfg.rest.ex] && typeOf(cfg.rest.ex) === "reps") ? cfg.rest.ex : "";
@@ -1480,6 +1575,33 @@ byId("tSave").onclick = () => {
 byId("rM").value = cfg.rest.m; byId("rS").value = cfg.rest.s;
 ["rM","rS"].forEach(id => byId(id).addEventListener("input", () => { cfg.rest.m = byId("rM").value; cfg.rest.s = byId("rS").value; saveCfg(); renderRest(); }));
 renderRest();
+
+
+const mTotal = () => Math.max(0, ((+cfg.count.m || 0) * 60 + (+cfg.count.s || 0)) * 1000);
+const mElapsed = () => M.acc + (M.running ? Date.now() - M.t0 : 0);
+function renderCount(){
+  const tot = mTotal(), el = Math.min(tot, mElapsed()), left = Math.max(0, tot - el), started = M.running || M.acc > 0 || M.done;
+  byId("mBig").textContent = fmtT(M.done ? 0 : left, false);
+  byId("mSub").textContent = M.done ? "Terminé 🎉" : M.running ? "En cours" : M.acc > 0 ? "En pause" : (tot ? "Prêt" : "Règle une durée");
+  byId("mProg").hidden = !started; byId("mBar").style.width = (tot ? (M.done ? 100 : el / tot * 100) : 0) + "%";
+  const go = byId("mGo"); go.textContent = M.done ? "Terminé" : M.running ? "Arrêter" : M.acc > 0 ? "Reprendre" : "Démarrer"; go.classList.toggle("on", M.running); go.disabled = M.done || tot <= 0;
+  byId("mM").disabled = started; byId("mS").disabled = started;
+  byId("mPre").querySelectorAll("button").forEach(b => b.disabled = started);
+  renderMini();
+}
+function toggleM(){
+  if (M.done || mTotal() <= 0) return;
+  playSnd(cfg.sound.start);
+  if (!M.running) { M.running = true; M.t0 = Date.now(); } else { M.acc += Date.now() - M.t0; M.running = false; }
+  sync();
+}
+function resetM(){ Object.assign(M, {running:false, t0:0, acc:0, done:false}); sync(); }
+byId("mPre").innerHTML = [[30,"30 s"],[60,"1 min"],[90,"1 min 30"],[120,"2 min"],[180,"3 min"],[300,"5 min"],[600,"10 min"]].map(([sec,l]) => '<button class="chip sm" data-s="'+sec+'">'+l+'</button>').join("");
+byId("mPre").querySelectorAll("button").forEach(b => b.onclick = () => { const sec = +b.dataset.s; cfg.count.m = String(Math.floor(sec / 60)); cfg.count.s = String(sec % 60); byId("mM").value = cfg.count.m; byId("mS").value = cfg.count.s; saveCfg(); renderCount(); });
+byId("mM").value = cfg.count.m; byId("mS").value = cfg.count.s;
+["mM","mS"].forEach(id => byId(id).addEventListener("input", () => { cfg.count.m = byId("mM").value; cfg.count.s = byId("mS").value; saveCfg(); renderCount(); }));
+byId("mGo").onclick = toggleM; byId("mReset").onclick = resetM;
+renderCount();
 
 renderChrono(); renderTimer();
 
@@ -1686,56 +1808,105 @@ function renderPR(){
   box.innerHTML = html || '<p class="empty" style="margin:0">Aucun record pour l’instant : enregistre une séance pour en décrocher un.</p>';
 }
 
+let bkWithSounds = true;
+function renderBkSnd(){ const b = byId("bkSnd"); b.hidden = !lib.length; b.setAttribute("aria-pressed", bkWithSounds); }
+byId("bkSnd").onclick = () => { bkWithSounds = !bkWithSounds; renderBkSnd(); };
 (function(){
   const msg = t => { byId("bkMsg").textContent = t; };
   let pendingImport = null;
+  const hasGz = () => typeof CompressionStream !== "undefined" && typeof DecompressionStream !== "undefined";
+  const nn = v => v === undefined ? null : v;
+  const dayIdx = d => Math.round(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 864e5);
+  const idxDay = n => new Date(n * 864e5).toISOString().slice(0, 10);
+  const fmtSize = n => n < 1024 ? n + " o" : n < 1048576 ? (n / 1024).toFixed(1).replace(".", ",") + " Ko" : (n / 1048576).toFixed(1).replace(".", ",") + " Mo";
+  function packLog(l){
+    const ex = [], rows = l.map(e => {
+      let x = ex.indexOf(e.ex); if (x < 0) { ex.push(e.ex); x = ex.length - 1; }
+      const r = [dayIdx(e.date), x, nn(e.sets), nn(e.reps), nn(e.w), nn(e.rs), nn(e.km), e.iv ? [e.iv.n, e.iv.d, e.iv.t || 0] : null, e.defi ? 1 : null];
+      while (r.length > 2 && r[r.length - 1] === null) r.pop();
+      return r;
+    });
+    return {ex, rows};
+  }
+  function unpackLog(p){
+    return p.rows.map(r => {
+      const e = {date:idxDay(r[0]), ex:p.ex[r[1]]};
+      if (r[2] != null) e.sets = r[2]; if (r[3] != null) e.reps = r[3]; if (r[4] != null) e.w = r[4]; if (r[5] != null) e.rs = r[5]; if (r[6] != null) e.km = r[6];
+      if (r[7]) { e.iv = {n:r[7][0], d:r[7][1]}; if (r[7][2] > 0) e.iv.t = r[7][2]; }
+      if (r[8]) e.defi = true;
+      return e;
+    });
+  }
+  async function encode(payload){
+    const json = JSON.stringify(payload), raw = new TextEncoder().encode(json);
+    if (!hasGz()) return {bytes:raw, ext:"json", gz:false};
+    const cs = new CompressionStream("gzip"), w = cs.writable.getWriter(); w.write(raw); w.close();
+    return {bytes:new Uint8Array(await new Response(cs.readable).arrayBuffer()), ext:"ssb", gz:true};
+  }
+  async function decode(bytes){
+    let text;
+    if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
+      if (!hasGz()) throw new Error("gz");
+      const ds = new DecompressionStream("gzip"), w = ds.writable.getWriter(); w.write(bytes); w.close();
+      text = new TextDecoder().decode(await new Response(ds.readable).arrayBuffer());
+    } else text = new TextDecoder().decode(bytes);
+    const d = JSON.parse(text);
+    if (!d || d.app !== "suivi-sport" || !d.cfg) throw new Error("bad");
+    const l = Array.isArray(d.log) ? d.log : (d.log && Array.isArray(d.log.rows) ? unpackLog(d.log) : null);
+    if (!l) throw new Error("bad");
+    return {log:l, cfg:d.cfg, sounds:Array.isArray(d.sounds) ? d.sounds : null, t:d.t || d.exported || ""};
+  }
+  const toB64 = u => { let s2 = ""; for (let i = 0; i < u.length; i += 8192) s2 += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s2); };
+  const fromB64 = t => { const bin = atob(t), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
   async function doExport(){
-    const json = JSON.stringify({app:"suivi-sport", v:1, exported:new Date().toISOString(), log, cfg, sounds:lib});
+    const payload = {app:"suivi-sport", v:2, t:new Date().toISOString().slice(0, 19), cfg, log:packLog(log)};
+    if (bkWithSounds && lib.length) payload.sounds = lib.map(x => ({id:x.id, name:x.name, data:x.data}));
+    const enc = await encode(payload), name = "sauvegarde-suivi-sport-" + todayStr() + "." + enc.ext;
+    const info = log.length + " entrée" + (log.length > 1 ? "s" : "") + " · " + fmtSize(enc.bytes.length) + (enc.gz ? " (compressé)" : "");
     let dl = null;
     try { dl = window.claude ? await window.claude.use("downloads") : null; } catch (e) {}
     if (dl) {
-      try { await dl.save({filename:"sauvegarde-suivi-sport-" + todayStr() + ".json", data:json}); msg("Sauvegarde prête ✓"); return; }
+      try { await dl.save({filename:name, data:enc.bytes}); msg("Sauvegarde prête ✓ " + info); return; }
       catch (e) { if (e && e.code === "declined") { msg("Export annulé."); return; } }
     }
     if (!window.claude) {
-      const fname = "sauvegarde-suivi-sport-" + todayStr() + ".json";
       try {
-        const file = new File([json], fname, {type:"application/json"});
-        if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], title:"Sauvegarde Suivi sport"}); msg("Sauvegarde partagée ✓"); return; }
+        const file = new File([enc.bytes], name, {type:enc.gz ? "application/octet-stream" : "application/json"});
+        if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], title:"Sauvegarde Suivi sport"}); msg("Sauvegarde partagée ✓ " + info); return; }
       } catch (e) { if (e && e.name === "AbortError") { msg("Export annulé."); return; } }
       try {
-        const url = URL.createObjectURL(new Blob([json], {type:"application/json"})), a = document.createElement("a");
-        a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
-        msg("Sauvegarde téléchargée ✓ (regarde dans tes téléchargements)."); return;
+        const url = URL.createObjectURL(new Blob([enc.bytes], {type:"application/octet-stream"})), a = document.createElement("a");
+        a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+        msg("Sauvegarde téléchargée ✓ " + info + " (regarde dans tes téléchargements)."); return;
       } catch (e) {}
     }
-    const ta = byId("bkText"); ta.hidden = false; ta.value = json; ta.focus(); ta.select(); byId("bkRestoreText").hidden = false;
-    msg("Le téléchargement n’est pas disponible ici : copie tout ce texte et garde-le dans une note. Pour restaurer, colle-le dans cette zone puis touche « Restaurer depuis le texte ».");
+    const ta = byId("bkText"); ta.hidden = false; ta.value = "SSB1:" + toB64(enc.bytes); ta.focus(); ta.select(); byId("bkRestoreText").hidden = false;
+    msg("Le téléchargement n’est pas disponible ici : copie tout ce texte (" + info + ") et garde-le dans une note. Pour restaurer, colle-le dans cette zone puis touche « Restaurer depuis le texte ».");
   }
-  function askImport(text){
-    let d; try { d = JSON.parse(text); } catch (e) { msg("Ce n’est pas une sauvegarde valide."); return; }
-    if (!d || d.app !== "suivi-sport" || !Array.isArray(d.log) || !d.cfg) { msg("Ce fichier n’est pas une sauvegarde de cette appli."); return; }
-    pendingImport = d; byId("bkConfirm").hidden = false;
-    msg("Cette sauvegarde (" + d.log.length + " entrées" + (d.exported ? ", du " + d.exported.slice(0,10) : "") + ") remplacera tes données actuelles.");
+  async function loadBytes(bytes){
+    try {
+      const d = await decode(bytes); pendingImport = d; byId("bkConfirm").hidden = false;
+      msg("Cette sauvegarde (" + d.log.length + " entrées" + (d.t ? ", du " + d.t.slice(0, 10) : "") + (d.sounds ? ", " + d.sounds.length + " son" + (d.sounds.length > 1 ? "s" : "") : "") + ") remplacera tes données actuelles.");
+    } catch (e) { msg(e && e.message === "gz" ? "Ton navigateur ne sait pas lire ce format compressé." : "Ce n’est pas une sauvegarde valide de cette appli."); }
   }
   byId("bkConfirmYes").onclick = () => {
     const d = pendingImport; if (!d) return;
-    try { localStorage.setItem(STORE, JSON.stringify(d.log)); localStorage.setItem(CFG, JSON.stringify(d.cfg)); if (Array.isArray(d.sounds)) localStorage.setItem(CSND2, JSON.stringify(d.sounds)); }
+    try { localStorage.setItem(STORE, JSON.stringify(d.log)); localStorage.setItem(CFG, JSON.stringify(d.cfg)); if (d.sounds) localStorage.setItem(CSND2, JSON.stringify(d.sounds)); }
     catch (e) { msg("Impossible d’écrire les données (espace insuffisant)."); return; }
     msg("Données restaurées ✓ Rechargement…"); setTimeout(() => { try { location.reload(); } catch (e) { msg("Données restaurées. Recharge la page."); } }, 400);
   };
   byId("bkConfirmNo").onclick = () => { pendingImport = null; byId("bkConfirm").hidden = true; msg(""); };
   byId("bkExport").onclick = doExport;
   byId("bkImport").onclick = () => byId("bkFile").click();
-  byId("bkFile").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; const r = new FileReader(); r.onload = () => askImport(String(r.result)); r.readAsText(f); };
-  byId("bkRestoreText").onclick = () => askImport(byId("bkText").value);
+  byId("bkFile").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; const r = new FileReader(); r.onload = () => loadBytes(new Uint8Array(r.result)); r.readAsArrayBuffer(f); };
+  byId("bkRestoreText").onclick = () => { const t = byId("bkText").value.trim(); try { loadBytes(t.startsWith("SSB1:") ? fromB64(t.slice(5).replace(/\s+/g, "")) : new TextEncoder().encode(t)); } catch (e) { msg("Texte non reconnu."); } };
 })();
 
 const syncCel = () => { byId("celRec").setAttribute("aria-pressed", !!cfg.celeb.rec); byId("celBad").setAttribute("aria-pressed", !!cfg.celeb.bad); };
 byId("celRec").onclick = () => { cfg.celeb.rec = !cfg.celeb.rec; saveCfg(); syncCel(); };
 byId("celBad").onclick = () => { cfg.celeb.bad = !cfg.celeb.bad; saveCfg(); syncCel(); };
 syncCel();
-document.querySelectorAll("#tab-timer .mt").forEach(b => b.onclick = () => showTimerView(b.dataset.v));
+document.querySelectorAll("#tab-timer .mt").forEach(b => b.onclick = () => { if (layEdit === "timer") return; showTimerView(b.dataset.v); });
 document.querySelectorAll("#tab-timer .tvc").forEach(b => b.onclick = () => showTimerView("menu"));
 byId("addGrp").onclick = () => { const v = byId("newGrp").value.trim(); if (!v) return; cfg.groups.push({id:"g" + Date.now(), name:v, days:[], ex:[]}); byId("newGrp").value = ""; saveCfg(); renderAll(); renderGroups(); };
 document.getElementById("date").addEventListener("input", () => { renderChips(); prefill(); });
@@ -1856,12 +2027,154 @@ const syncRestDays = () => { byId("restDaysHint").textContent = "Les " + trainTa
 byId("restDays").value = cfg.restDays;
 byId("restDays").addEventListener("input", () => { const v = parseInt(byId("restDays").value); if (v >= 0 && v <= 6) { cfg.restDays = v; saveCfg(); syncRestDays(); renderAll(); } });
 syncRestDays();
+const APP_VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || "1.0.0";
+const IS_PWA = !!document.querySelector('link[rel="manifest"]');
+let updAvail = null;
+function renderUpd(extra){
+  byId("updSec").hidden = !IS_PWA; if (!IS_PWA) return;
+  byId("verNow").textContent = APP_VERSION; byId("updGo").hidden = !updAvail;
+  byId("updMsg2").textContent = updAvail ? "Nouvelle version disponible : " + updAvail : (extra || "");
+  byId("gear").classList.toggle("upd", !!updAvail);
+}
+async function checkUpdate(manual){
+  if (!IS_PWA) return;
+  try {
+    const res = await fetch("./index.html", {cache:"no-store"}), txt = await res.text(), m = txt.match(/<meta name="app-version" content="([^"]+)"/);
+    try { localStorage.setItem("suivi-sport-upd-v1", String(Date.now())); } catch (e) {}
+    updAvail = (m && m[1] !== APP_VERSION) ? m[1] : null;
+    renderUpd(manual && !updAvail ? "À jour ✓ (version " + APP_VERSION + ")" : "");
+  } catch (e) { renderUpd(manual ? "Impossible de vérifier : es-tu connecté à internet ?" : ""); }
+}
+async function doUpdate(){
+  byId("updGo").disabled = true; byId("updGo").textContent = "Mise à jour…";
+  try { if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } } catch (e) {}
+  try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {}
+  location.reload();
+}
+byId("updChk").onclick = () => checkUpdate(true);
+byId("updGo").onclick = doUpdate;
+renderUpd("");
+const autoCheck = () => { if (IS_PWA && navigator.onLine !== false && Date.now() - (+localStorage.getItem("suivi-sport-upd-v1") || 0) > 6*3600*1000) checkUpdate(false); };
+setTimeout(autoCheck, 2500); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") autoCheck(); });
+const LAYTABS = {today:"tab-today", prog:"tab-prog", body:"tab-body", timer:"v-menu", set:"tab-set"}, LAYDEF = {};
+let layEdit = null;
+const laySecs = tab => [...byId(LAYTABS[tab]).children].filter(el => el.dataset.sec);
+function tagSections(){
+  const q = (sel, id) => { const e = document.querySelector(sel); if (e) e.dataset.sec = id; };
+  q('#tab-today > section.next', 'hero'); q('#tab-today > #tiles', 'tiles'); q('#tab-today > section:not(.next)', 'add');
+  [["cal","cal"],["chart","evo"],["tot","tot"],["cmp","cmp"],["hist","hist"]].forEach(([id, sec]) => { const e = byId(id).closest("section"); if (e) e.dataset.sec = sec; });
+  document.querySelectorAll("#v-menu > .mt").forEach(b => { b.dataset.sec = b.dataset.v; });
+  q('#tab-body > section', 'prof'); q('#tab-body > #bodyBmi', 'bmi'); q('#tab-body > #bodyFood', 'food');
+  document.querySelectorAll("#tab-set > section").forEach(e => { const h = e.querySelector("h2"); e.dataset.sec = "s-" + (h ? h.textContent : e.id); });
+}
+function applyLayout(tab){
+  const order = (cfg.layout && cfg.layout[tab]) || [], par = byId(LAYTABS[tab]), kids = [...par.children], els = kids.filter(k => k.dataset.sec);
+  const rank = el => { const i = order.indexOf(el.dataset.sec); return i < 0 ? 1000 + els.indexOf(el) : i; };
+  const sorted = els.slice().sort((a, b) => rank(a) - rank(b)), out = kids.slice();
+  kids.forEach((k, i) => { if (k.dataset.sec) out[i] = sorted.shift(); });
+  out.forEach(k => par.appendChild(k));
+}
+function layMove(tab, el, dir){
+  const vis = laySecs(tab).filter(e => !e.hidden), i = vis.indexOf(el), j = i + dir;
+  if (j < 0 || j >= vis.length) return;
+  const all = laySecs(tab), a = all.indexOf(el), b = all.indexOf(vis[j]);
+  [all[a], all[b]] = [all[b], all[a]];
+  cfg.layout[tab] = all.map(e => e.dataset.sec); saveCfg(); applyLayout(tab); renderLayUI();
+}
+function renderLayUI(){
+  Object.keys(LAYTABS).forEach(tab => {
+    const par = byId(LAYTABS[tab]); let hd = par.querySelector(":scope > .layhd");
+    const on = layEdit === tab;
+    if (!on) { if (hd) hd.remove(); }
+    else {
+      if (!hd) { hd = document.createElement("div"); hd.className = "layhd"; par.insertBefore(hd, par.firstChild); }
+      hd.innerHTML = '<button class="chip sm" data-a="reset">Ordre par défaut</button><button class="chip sm" data-a="done">✓ Terminé</button>';
+      hd.querySelectorAll("button").forEach(b => b.onclick = () => {
+        if (b.dataset.a === "reset") { cfg.layout[tab] = LAYDEF[tab].slice(); saveCfg(); applyLayout(tab); renderLayUI(); }
+        else { layEdit = null; renderLayUI(); if (tab !== "set") setTab("set"); }
+      });
+    }
+    const els = laySecs(tab);
+    els.forEach(el => {
+      el.classList.toggle("lay-on", on);
+      let ctl = el.querySelector(":scope > .lay-ctl"); if (ctl) ctl.remove();
+      if (!on || el.hidden) return;
+      const vis = els.filter(e => !e.hidden), i = vis.indexOf(el);
+      ctl = document.createElement("div"); ctl.className = "lay-ctl";
+      ctl.innerHTML = '<button aria-label="Monter" ' + (i === 0 ? "disabled" : "") + '>↑</button><button aria-label="Descendre" ' + (i === vis.length - 1 ? "disabled" : "") + '>↓</button>';
+      const [up, dn] = ctl.querySelectorAll("button"); up.onclick = ev => { ev.stopPropagation(); ev.preventDefault(); layMove(tab, el, -1); }; dn.onclick = ev => { ev.stopPropagation(); ev.preventDefault(); layMove(tab, el, 1); };
+      el.appendChild(ctl);
+    });
+  });
+}
+function notify(text){
+  if (!cfg.notifOn || document.visibilityState !== "hidden" || !window.Notification || Notification.permission !== "granted") return;
+  const opts = {body:text, icon:"icon-192.png", tag:"suivi-sport-timer", renotify:true, vibrate:[200, 100, 200]};
+  try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(reg => { if (reg) reg.showNotification("Suivi sport", opts); else new Notification("Suivi sport", opts); }); else new Notification("Suivi sport", opts); } catch (e) {}
+}
+function renderBgUI(){
+  const ok = !!window.Notification && Notification.permission === "granted";
+  byId("ntBtn").setAttribute("aria-pressed", !!cfg.notifOn && ok);
+  byId("bgHint").textContent = "Dès que tu changes d’appli, le téléphone met cette appli en pause : elle ne peut plus faire sonner le chrono à l’heure exacte, et il n’existe pas de moyen de le programmer depuis une appli web sans serveur. Cette option affiche une notification quand un minuteur se termine alors que l’appli n’est plus à l’écran, mais seulement si le téléphone ne l’a pas déjà mise en pause." + (window.Notification ? (Notification.permission === "denied" ? " Les notifications sont refusées dans les réglages de ton téléphone." : "") : " Non disponible ici.");
+}
+byId("ntBtn").onclick = async () => {
+  if (cfg.notifOn) { cfg.notifOn = false; saveCfg(); renderBgUI(); return; }
+  try { if (window.Notification && Notification.permission !== "granted") await Notification.requestPermission(); cfg.notifOn = !!window.Notification && Notification.permission === "granted"; } catch (e) { cfg.notifOn = false; }
+  saveCfg(); renderBgUI();
+};
+renderBgUI();
+const DD = [["L",1],["M",2],["M",3],["J",4],["V",5],["S",6],["D",0]];
+function dailyStart(){
+  const [hh, mm] = cfg.daily.time.split(":").map(Number), now = new Date();
+  for (let i = 0; i < 8; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, hh, mm, 0);
+    if (cfg.daily.days.includes(d.getDay()) && d > now) return d;
+  }
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, hh, mm, 0);
+}
+function icsStamp(d){ const p = n => String(n).padStart(2, "0"); return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "T" + p(d.getHours()) + p(d.getMinutes()) + "00"; }
+function dailyRule(){ const BY = ["SU","MO","TU","WE","TH","FR","SA"]; return cfg.daily.days.length === 7 ? "RRULE:FREQ=DAILY" : "RRULE:FREQ=WEEKLY;BYDAY=" + [...cfg.daily.days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(i => BY[i]).join(","); }
+function buildIcs(){
+  const st = dailyStart(), en = new Date(st.getTime() + 15*60000), z = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Suivi sport//FR", "CALSCALE:GREGORIAN", "BEGIN:VEVENT", "UID:rappel-sport@suivi-sport", "DTSTAMP:" + z,
+    "DTSTART:" + icsStamp(st), "DTEND:" + icsStamp(en), dailyRule(), "SUMMARY:Séance de sport 💪", "DESCRIPTION:Ouvre Suivi sport pour noter ta séance.",
+    "BEGIN:VALARM", "TRIGGER:PT0M", "ACTION:DISPLAY", "DESCRIPTION:Séance de sport", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n") + "\r\n";
+}
+function renderDaily(){
+  byId("dailyTime").value = cfg.daily.time;
+  byId("dailyDays").innerHTML = DD.map(([l, d]) => '<button class="chip sm" data-d="'+d+'" aria-pressed="'+cfg.daily.days.includes(d)+'">'+l+'</button>').join("");
+  byId("dailyDays").querySelectorAll("button").forEach(b => b.onclick = () => { const d = +b.dataset.d; cfg.daily.days = cfg.daily.days.includes(d) ? cfg.daily.days.filter(x => x !== d) : cfg.daily.days.concat(d); saveCfg(); renderDaily(); });
+  byId("dailyAdd").disabled = byId("dailyG").disabled = !cfg.daily.days.length;
+  byId("dailyMsg").textContent = byId("dailyMsg").dataset.m || "Une appli web ne peut pas programmer une notification à heure fixe. Le plus fiable est une alarme de ton calendrier : elle sonne même si l’appli est fermée. Le bouton crée un événement répété avec une alerte à l’heure choisie, que ton calendrier t’invite à ajouter. Pour changer l’heure plus tard, supprime l’ancien événement puis ajoute le nouveau.";
+}
+async function addDailyIcs(){
+  const text = buildIcs(), name = "rappel-sport.ics", say = m => { byId("dailyMsg").dataset.m = m; byId("dailyMsg").textContent = m; };
+  let dl = null; try { dl = window.claude ? await window.claude.use("downloads") : null; } catch (e) {}
+  if (dl) { try { await dl.save({filename:name, data:text}); say("Fichier prêt : ouvre-le avec ton calendrier pour ajouter le rappel."); return; } catch (e) { if (e && e.code === "declined") return; } }
+  try { const file = new File([text], name, {type:"text/calendar"}); if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], title:"Rappel Suivi sport"}); say("Choisis ton Calendrier dans la feuille de partage pour ajouter le rappel."); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+  try { const url = URL.createObjectURL(new Blob([text], {type:"text/calendar"})), a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); say("Fichier téléchargé : ouvre-le (dans Fichiers ou Téléchargements) avec ton calendrier pour ajouter le rappel."); return; } catch (e) {}
+  say("Impossible de créer le fichier ici.");
+}
+function openGoogleAgenda(){
+  const st = dailyStart(), en = new Date(st.getTime() + 15*60000), enc = encodeURIComponent;
+  const url = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + enc("Séance de sport 💪") + "&details=" + enc("Ouvre Suivi sport pour noter ta séance.") + "&dates=" + icsStamp(st) + "/" + icsStamp(en) + "&recur=" + enc(dailyRule());
+  window.open(url, "_blank");
+}
+byId("dailyTime").addEventListener("input", () => { if (/^\d\d:\d\d$/.test(byId("dailyTime").value)) { cfg.daily.time = byId("dailyTime").value; saveCfg(); } });
+byId("dailyAdd").onclick = addDailyIcs; byId("dailyG").onclick = openGoogleAgenda;
+renderDaily();
+const LAYNAMES = {today:"Aujourd’hui", prog:"Progression", body:"Énergie", timer:"Chrono", set:"Réglages"};
+byId("layBox").innerHTML = Object.keys(LAYNAMES).map(t => '<button class="rest" data-t="'+t+'" style="margin-top:8px">⇅ Réorganiser : '+LAYNAMES[t]+'</button>').join("");
+byId("layBox").querySelectorAll("button").forEach(b => b.onclick = () => { layEdit = b.dataset.t; setTab(b.dataset.t); if (b.dataset.t === "timer") showTimerView("menu"); renderLayUI(); window.scrollTo(0, 0); });
 byId("calPrev").onclick = () => shift(-1);
 byId("calNext").onclick = () => shift(1);
 byId("flame").onclick = () => setTab(byId("tab-streak").hidden ? "streak" : lastTab);
 byId("fClose").onclick = () => setTab(lastTab);
 enhance(document);
 renderAll();
+tagSections();
+Object.keys(LAYTABS).forEach(t => { LAYDEF[t] = laySecs(t).map(e => e.dataset.sec); applyLayout(t); });
+renderLayUI();
 applyTabOrder();
 (function restoreUI(){
   let ui = null; try { ui = JSON.parse(localStorage.getItem(UIKEY) || "null"); } catch (e) {}
@@ -1870,13 +2183,14 @@ applyTabOrder();
   if (ui) {
     try {
       if (ui.C) Object.assign(C, {running:!!ui.C.running, t0:+ui.C.t0 || 0, acc:+ui.C.acc || 0, laps:Array.isArray(ui.C.laps) ? ui.C.laps : []});
+      if (ui.M) { Object.assign(M, {running:!!ui.M.running, t0:+ui.M.t0 || 0, acc:+ui.M.acc || 0, done:!!ui.M.done}); if (M.running && mElapsed() >= mTotal()) { M.acc = mTotal(); M.running = false; M.done = true; } }
       if (ui.T) {
         Object.assign(T, {running:!!ui.T.running, t0:+ui.T.t0 || 0, acc:+ui.T.acc || 0, fired:Number.isFinite(+ui.T.fired) ? +ui.T.fired : -1, done:!!ui.T.done});
         const rc = roundsCfg();
         if (T.running && rc.N) { const el = elapsed(); if (el >= rc.N * rc.I) { T.acc = rc.N * rc.I; T.running = false; T.done = true; } else T.fired = Math.floor(el / rc.I); }
       }
       if (ui.R && ["idle","rest","set"].includes(ui.R.phase)) Object.assign(R, {phase:ui.R.phase, restEnd:+ui.R.restEnd || 0, setStart:+ui.R.setStart || 0, sets:ui.R.sets || [], reps:ui.R.reps || [], ws:ui.R.ws || [], summary:ui.R.summary || null, ex:ui.R.ex || ""});
-      if (["menu","chrono","rest","rounds"].includes(ui.view)) timerView = ui.view;
+      if (["menu","chrono","count","rest","rounds"].includes(ui.view)) timerView = ui.view;
     } catch (e) {}
   }
   setTab(start);
