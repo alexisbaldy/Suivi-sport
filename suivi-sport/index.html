@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="1.5.0">
+<meta name="app-version" content="1.8.0">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#f1f3f7">
 <meta name="mobile-web-app-capable" content="yes">
@@ -346,6 +346,7 @@ h1{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-si
 .lay-ctl{position:absolute;top:8px;right:8px;display:flex;gap:6px;z-index:6}
 .lay-ctl button{width:40px;height:36px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-size:19px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .lay-ctl button:disabled{opacity:.35}
+.chip:disabled{opacity:.38;cursor:default}
 </style>
 </head>
 <body>
@@ -400,6 +401,7 @@ h1{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-si
   <section>
     <h2>Évolution</h2>
     <div class="chips fchips" id="chMode"></div>
+    <div class="chips fchips" id="chMet"></div>
     <div class="calhd" id="chNav" hidden><button class="calnav" id="chPrev" aria-label="Période précédente">‹</button><b id="chTitle"></b><button class="calnav" id="chNext" aria-label="Période suivante">›</button></div>
     <p class="hint" id="chHint" style="margin:0 0 8px">Fais défiler le graphique vers la gauche pour remonter dans le temps.</p>
     <div class="leg" id="leg"></div>
@@ -494,7 +496,7 @@ h1{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-si
     <h2>Réglage du repos</h2>
     <div class="row" style="margin-top:0"><label>Temps de repos (minutes)<input type="number" id="rM" min="0" inputmode="numeric"></label><label>secondes<input type="number" id="rS" min="0" max="59" inputmode="numeric"></label></div>
     <label style="margin-top:12px">Exercice (facultatif)<select id="rEx"></select></label>
-    <p class="hint">Avec un exercice, tu saisis tes répétitions pendant la séance et elle s’enregistre toute seule à l’arrêt (tu peux annuler). Réglable seulement hors séance.</p>
+    <p class="hint">Par défaut, c’est l’exercice proposé aujourd’hui : tu saisis tes répétitions pendant la séance et elle s’enregistre toute seule à l’arrêt (tu peux annuler). Tu peux choisir un autre exercice ou « Aucun ». Réglable seulement hors séance.</p>
   </section>
   </div>
   <div id="v-rounds" hidden>
@@ -572,7 +574,7 @@ h1{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-si
   </section>
   <section>
     <h2>Arrière-plan</h2>
-    <div class="chips"><button class="chip" id="ntBtn">Notifications</button></div>
+    <div class="chips"><button class="chip" id="ntBtn">Notifications</button><button class="chip" id="ntTest">Tester (5 s)</button></div>
     <p class="hint" id="bgHint"></p>
   </section>
   <section>
@@ -642,9 +644,9 @@ const BASE = {
 };
 const PAL = ["#d6336c","#7048e8","#c2255c","#5c940d","#e67700","#0b7285"];
 const STORE = "suivi-sport-v1", CFG = "suivi-sport-cfg-v1";
-let log = [], cfg = {custom:[], targets:{pompes:2,tractions:2,dips:1,abdos:1,course:2}, hidden:[], names:{}, theme:"auto", color:"#3b5bdb", body:{sex:"m", age:"", h:"", w:"", act:"1.375", goal:"0", dur:"45"}, sound:{round:"cloche", start:"bip", lap:"tic", rest:"cloche", tmr:"cloche", vol:0.8, vib:true, loud:true, duck:false}, weightOn:false, weightEx:{}, celeb:{rec:true, bad:true}, groups:[], progSel:[], chartMode:"days", tileOff:{}, restDays:2, count:{m:"1", s:"0"}, chartSel:[], layout:{}, bgKeep:false, notifOn:false, daily:{time:"18:00", days:[1,2,3,4,5,6,0]}, rest:{m:"2", s:"30"}, tabs:["today","prog","body","timer"], timer:{mode:"rounds", h:"3", m:"0", im:"1", is:"0", r:"1000"}};
+let log = [], cfg = {custom:[], targets:{pompes:2,tractions:2,dips:1,abdos:1,course:2}, hidden:[], names:{}, theme:"auto", color:"#3b5bdb", body:{sex:"m", age:"", h:"", w:"", act:"1.375", goal:"0", dur:"45"}, sound:{round:"cloche", start:"bip", lap:"tic", rest:"cloche", tmr:"cloche", vol:0.8, vib:true, loud:true, duck:false}, weightOn:false, weightEx:{}, celeb:{rec:true, bad:true}, groups:[], progSel:[], chartMode:"days", tileOff:{}, restDays:2, count:{m:"1", s:"0"}, chartSel:[], chartMet:"reps", layout:{}, bgKeep:false, notifOn:false, daily:{time:"18:00", days:[1,2,3,4,5,6,0]}, rest:{m:"2", s:"30"}, tabs:["today","prog","body","timer"], timer:{mode:"rounds", h:"3", m:"0", im:"1", is:"0", r:"1000"}};
 try { log = JSON.parse(localStorage.getItem(STORE) || "[]"); } catch (e) {}
-try { const c = JSON.parse(localStorage.getItem(CFG) || "null"); if (c) cfg = {custom:c.custom||[], targets:Object.assign(cfg.targets, c.targets||{}), hidden:c.hidden||[], names:c.names||{}, theme:c.theme||"auto", color:c.color||"#3b5bdb", body:Object.assign(cfg.body, c.body||{}), sound:Object.assign(cfg.sound, (c.sound && c.sound.id && !c.sound.round) ? Object.assign({}, c.sound, {round:c.sound.id}) : (c.sound||{})), tabs:(Array.isArray(c.tabs) && c.tabs.length === 4 && ["today","prog","body","timer"].every(x => c.tabs.includes(x))) ? c.tabs : cfg.tabs, timer:Object.assign(cfg.timer, c.timer||{}), weightOn:!!c.weightOn, weightEx:c.weightEx||{}, celeb:Object.assign(cfg.celeb, c.celeb||{}), groups:Array.isArray(c.groups) ? c.groups : [], progSel:Array.isArray(c.progSel) ? c.progSel : [], chartMode:c.chartMode || "days", tileOff:c.tileOff || {}, restDays:(c.restDays >= 0 && c.restDays <= 6) ? +c.restDays : 2, count:Object.assign({m:"1", s:"0"}, c.count || {}), chartSel:Array.isArray(c.chartSel) ? c.chartSel : [], layout:(c.layout && typeof c.layout === "object") ? c.layout : {}, bgKeep:!!c.bgKeep, notifOn:!!c.notifOn, daily:(c.daily && /^\d\d:\d\d$/.test(c.daily.time || "")) ? {time:c.daily.time, days:Array.isArray(c.daily.days) ? c.daily.days : [1,2,3,4,5,6,0]} : {time:"18:00", days:[1,2,3,4,5,6,0]}, rest:Object.assign(cfg.rest, c.rest||{})}; } catch (e) {}
+try { const c = JSON.parse(localStorage.getItem(CFG) || "null"); if (c) cfg = {custom:c.custom||[], targets:Object.assign(cfg.targets, c.targets||{}), hidden:c.hidden||[], names:c.names||{}, theme:c.theme||"auto", color:c.color||"#3b5bdb", body:Object.assign(cfg.body, c.body||{}), sound:Object.assign(cfg.sound, (c.sound && c.sound.id && !c.sound.round) ? Object.assign({}, c.sound, {round:c.sound.id}) : (c.sound||{})), tabs:(Array.isArray(c.tabs) && c.tabs.length === 4 && ["today","prog","body","timer"].every(x => c.tabs.includes(x))) ? c.tabs : cfg.tabs, timer:Object.assign(cfg.timer, c.timer||{}), weightOn:!!c.weightOn, weightEx:c.weightEx||{}, celeb:Object.assign(cfg.celeb, c.celeb||{}), groups:Array.isArray(c.groups) ? c.groups : [], progSel:Array.isArray(c.progSel) ? c.progSel : [], chartMode:c.chartMode || "days", tileOff:c.tileOff || {}, restDays:(c.restDays >= 0 && c.restDays <= 6) ? +c.restDays : 2, count:Object.assign({m:"1", s:"0"}, c.count || {}), chartSel:Array.isArray(c.chartSel) ? c.chartSel : [], chartMet:c.chartMet || "reps", layout:(c.layout && typeof c.layout === "object") ? c.layout : {}, bgKeep:!!c.bgKeep, notifOn:!!c.notifOn, daily:(c.daily && /^\d\d:\d\d$/.test(c.daily.time || "")) ? {time:c.daily.time, days:Array.isArray(c.daily.days) ? c.daily.days : [1,2,3,4,5,6,0]} : {time:"18:00", days:[1,2,3,4,5,6,0]}, rest:Object.assign(cfg.rest, c.rest||{})}; } catch (e) {}
 const persist = () => { try { localStorage.setItem(STORE, JSON.stringify(log)); } catch (e) {} };
 const saveCfg = () => { try { localStorage.setItem(CFG, JSON.stringify(cfg)); } catch (e) {} };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -820,25 +822,39 @@ function renderMonth(){
   renderChart(me); renderCmp(); renderCal();
 }
 
+const MET = {
+  reps:{label:"Répétitions", unit:"reps", f:l => l.reduce((a,e) => a + total(e), 0)},
+  sets:{label:"Séries", unit:"séries", f:l => l.reduce((a,e) => a + (e.rs ? e.rs.length : (e.sets || 1)), 0)},
+  sess:{label:"Séances", unit:"séances", monthly:true, f:l => new Set(l.map(e => e.date)).size},
+  avgs:{label:"Moy. / série", unit:"reps/série", f:l => { const n = l.reduce((a,e) => a + (e.rs ? e.rs.length : (e.sets || 1)), 0); return n ? l.reduce((a,e) => a + total(e), 0) / n : 0; }},
+  avgd:{label:"Moy. / séance", unit:"reps/séance", monthly:true, f:l => { const n = new Set(l.map(e => e.date)).size; return n ? l.reduce((a,e) => a + total(e), 0) / n : 0; }}
+};
+const mfmt = (met, v) => nfr(v) + " " + ((met === "sess" && Math.round(v) === 1) ? "séance" : (met === "sets" && Math.round(v) === 1) ? "série" : MET[met].unit);
+function curMet(mode){ let m = (cfg.chartMet in MET) ? cfg.chartMet : "reps"; if (MET[m].monthly && (mode === "days" || mode === "month")) m = "reps"; return m; }
 let chAnchor = null;
 function renderChart(me){
   const el = document.getElementById("chart"), det = document.getElementById("detail"), mode = cfg.chartMode || "days", t = todayStr(), cmk = t.slice(0,7);
   const cm = document.getElementById("chMode");
-  cm.innerHTML = [["days","Jours"],["month","30 jours"],["year","Année"]].map(([id,l]) => '<button class="chip sm" data-m="'+id+'" aria-pressed="'+(mode === id)+'">'+l+'</button>').join("");
+  cm.innerHTML = [["days","Jours"],["month","30 jours"],["year","Année"],["cmp","Comparer"]].map(([id,l]) => '<button class="chip sm" data-m="'+id+'" aria-pressed="'+(mode === id)+'">'+l+'</button>').join("");
   cm.querySelectorAll("button").forEach(b => b.onclick = () => { cfg.chartMode = b.dataset.m; chAnchor = null; saveCfg(); renderMonth(); });
-  document.getElementById("editDay").hidden = mode === "year";
+  document.getElementById("editDay").hidden = mode === "year" || mode === "cmp";
+  const met = curMet(mode);
+  const cmt = document.getElementById("chMet");
+  cmt.innerHTML = Object.keys(MET).map(k => '<button class="chip sm" data-m="'+k+'" aria-pressed="'+(met === k)+'"'+((MET[k].monthly && (mode === "days" || mode === "month")) ? ' disabled title="Disponible en mode Année ou Comparer"' : '')+'>'+MET[k].label+'</button>').join("");
+  cmt.querySelectorAll("button").forEach(b => b.onclick = () => { cfg.chartMet = b.dataset.m; saveCfg(); renderMonth(); });
   document.getElementById("chNav").hidden = mode === "days"; document.getElementById("chHint").hidden = mode !== "days";
   const [y,m] = month.split("-").map(Number);
   if (mode !== "days") {
     const addD0 = (ds, k) => { const x = parse(ds); x.setDate(x.getDate() + k); return iso(x); };
-    const anc = chAnchor && chAnchor < t ? chAnchor : t, atNow = mode === "year" ? y >= +cmk.slice(0,4) : anc >= t;
+    const anc = chAnchor && chAnchor < t ? chAnchor : t, atNow = mode === "year" ? y >= +cmk.slice(0,4) : mode === "cmp" ? month >= cmk : anc >= t;
     const lbl = d => parse(d).toLocaleDateString("fr-FR", {day:"numeric", month:"short"});
-    document.getElementById("chTitle").textContent = mode === "year" ? String(y) : lbl(addD0(anc, -29)) + " → " + lbl(anc);
-    document.getElementById("chPrev").onclick = () => { if (mode === "year") shift(-12); else { chAnchor = addD0(anc, -30); renderMonth(); } };
+    document.getElementById("chTitle").textContent = mode === "year" ? String(y) : mode === "cmp" ? new Date(y, m-1, 1).toLocaleDateString("fr-FR", {month:"long", year:"numeric"}) + " vs " + new Date(y, m-2, 1).toLocaleDateString("fr-FR", {month:"long"}) : lbl(addD0(anc, -29)) + " → " + lbl(anc);
+    document.getElementById("chPrev").onclick = () => { if (mode === "year") shift(-12); else if (mode === "cmp") shift(-1); else { chAnchor = addD0(anc, -30); renderMonth(); } };
     document.getElementById("chNext").disabled = atNow;
-    document.getElementById("chNext").onclick = () => { if (atNow) return; if (mode === "year") shift(12); else { const nx = addD0(anc, 30); chAnchor = nx >= t ? null : nx; renderMonth(); } };
+    document.getElementById("chNext").onclick = () => { if (atNow) return; if (mode === "year") shift(12); else if (mode === "cmp") shift(1); else { const nx = addD0(anc, 30); chAnchor = nx >= t ? null : nx; renderMonth(); } };
   }
   if (mode === "year") { renderYear(el, det); return; }
+  if (mode === "cmp") { renderCompare(el, det, met); return; }
   const addD = (ds, k) => { const x = parse(ds); x.setDate(x.getDate() + k); return iso(x); };
   const fit = mode === "month", avail = Math.max(240, el.clientWidth || 300), src = flog();
   const days = [];
@@ -855,11 +871,12 @@ function renderChart(me){
   const n = days.length, by = {}, rest = new Set(src.filter(e => e.ex === "repos").map(e => e.date));
   src.filter(e => e.ex !== "repos").forEach(e => { ((by[e.date] = by[e.date]||{})[e.ex] = by[e.date][e.ex]||[]).push(e); });
   const CW = fit ? Math.min(48, Math.max(8, Math.floor(avail / n))) : 34, W = n*CW, H = 220, T = 14, B = 46;
-  const sum = (d,k) => (by[d]&&by[d][k]||[]).reduce((a,e) => a+total(e), 0);
+  const sum = (d,k) => { const l = by[d] && by[d][k]; return l ? MET[met].f(l) : 0; };
   const max = Math.max(1, ...days.flatMap(d => LIFT.filter(visK).map(k => sum(d,k)))) * 1.1;
   const x = i => CW*i + CW/2, yv = v => T + (H-T-B)*(1-v/max);
   let s = '<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Évolution">';
   days.forEach((d,i) => { if (rest.has(d)) s += '<rect x="'+(x(i)-CW/2+1)+'" y="'+T+'" width="'+(CW-2)+'" height="'+(H-B-T)+'" rx="'+(fit ? 3 : 6)+'" fill="var(--mute)" opacity=".18"/>' + (fit ? '' : '<text x="'+x(i)+'" y="'+(T+18)+'" text-anchor="middle" font-size="13">💤</text>'); });
+  s += '<text x="'+(W-4)+'" y="'+(T+10)+'" text-anchor="end" font-size="10" font-weight="700" fill="var(--mute)">max '+nfr(max/1.1)+' '+MET[met].unit+'</text>';
   s += '<line x1="0" x2="'+W+'" y1="'+(H-B)+'" y2="'+(H-B)+'" stroke="var(--line)"/><line id="sel" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--mute)" stroke-dasharray="3 3"/>';
   LIFT.filter(visK).forEach(k => {
     const pts = days.map((d,i) => sum(d,k) ? [x(i), yv(sum(d,k))] : null).filter(Boolean);
@@ -880,7 +897,7 @@ function renderChart(me){
   const show = i => {
     const d = days[i], line = el.querySelector("#sel"); selDay = d;
     line.setAttribute("x1", x(i)); line.setAttribute("x2", x(i));
-    const parts = KEYS.filter(k => visK(k) && by[d] && by[d][k]).map(k => EX[k].name+(typeOf(k) === "none" ? "" : typeOf(k) === "interval" ? " "+by[d][k].map(fmtI).join(" + ") : " "+r1(by[d][k].reduce((a,e) => a+(typeOf(k) === "km" ? e.km : total(e)),0))+(typeOf(k) === "km" ? " km" : "")+(typeOf(k) === "reps" ? " ("+by[d][k].map(fmtC).join(" + ")+")" : "")));
+    const parts = KEYS.filter(k => visK(k) && by[d] && by[d][k]).map(k => (met !== "reps" && typeOf(k) === "reps") ? EX[k].name + " " + mfmt(met, MET[met].f(by[d][k])) : EX[k].name+(typeOf(k) === "none" ? "" : typeOf(k) === "interval" ? " "+by[d][k].map(fmtI).join(" + ") : " "+r1(by[d][k].reduce((a,e) => a+(typeOf(k) === "km" ? e.km : total(e)),0))+(typeOf(k) === "km" ? " km" : "")+(typeOf(k) === "reps" ? " ("+by[d][k].map(fmtC).join(" + ")+")" : "")));
     det.textContent = fmtDate(d)+" : "+(rest.has(d) ? "jour de repos" : parts.length ? parts.join(" · ") : "rien d’enregistré");
   };
   el.querySelectorAll(".pt").forEach(r => {
@@ -891,18 +908,25 @@ function renderChart(me){
   el.scrollLeft = fit ? 0 : el.scrollWidth;
 }
 function renderYear(el, det){
-  const y = +month.slice(0,4), t = todayStr(), cmk = t.slice(0,7);
+  const y = +month.slice(0,4), t = todayStr(), cmk = t.slice(0,7), met = curMet("year"), SER = (met === "sess" ? KEYS : LIFT).filter(visK);
   const ye = flog().filter(e => e.date.slice(0,4) === String(y) && e.ex !== "repos");
   const mons = Array.from({length:12}, (_,i) => y + "-" + pad(i+1)).filter(mk => mk <= cmk), by = {};
   if (!mons.length) { el.innerHTML = '<p class="empty" style="margin:0">Rien à afficher pour cette année.</p>'; det.textContent = ""; return; }
   ye.forEach(e => { const k = e.date.slice(0,7); ((by[k] = by[k] || {})[e.ex] = by[k][e.ex] || []).push(e); });
   const avail = Math.max(240, el.clientWidth || 300), CW = Math.max(24, Math.min(64, Math.floor(avail / mons.length))), W = mons.length*CW, H = 220, T = 14, B = 46;
-  const sum = (mk,k) => (by[mk] && by[mk][k] || []).reduce((a,e) => a + total(e), 0);
-  const max = Math.max(1, ...mons.flatMap(mk => LIFT.filter(visK).map(k => sum(mk,k)))) * 1.1;
+  const sum = (mk,k) => { const l = by[mk] && by[mk][k]; return l ? MET[met].f(l) : 0; };
+  const totM = mk => { const ds = new Set(); KEYS.filter(visK).forEach(k => (by[mk] && by[mk][k] || []).forEach(e => ds.add(e.date))); return ds.size; };
+  const max = Math.max(1, ...mons.flatMap(mk => SER.map(k => sum(mk,k)).concat(met === "sess" ? [totM(mk)] : []))) * 1.1;
   const x = i => CW*i + CW/2, yv = v => T + (H-T-B)*(1 - v/max);
   let s = '<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Évolution de l’année '+y+'">';
+  s += '<text x="'+(W-4)+'" y="'+(T+10)+'" text-anchor="end" font-size="10" font-weight="700" fill="var(--mute)">max '+nfr(max/1.1)+' '+MET[met].unit+'</text>';
   s += '<line x1="0" x2="'+W+'" y1="'+(H-B)+'" y2="'+(H-B)+'" stroke="var(--line)"/><line id="sel" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--mute)" stroke-dasharray="3 3"/>';
-  LIFT.filter(visK).forEach(k => {
+  if (met === "sess") {
+    const tp = mons.map((mk,i) => totM(mk) ? [x(i), yv(totM(mk))] : null).filter(Boolean);
+    if (tp.length > 1) s += '<path d="'+tp.map((p,i) => (i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ")+'" fill="none" stroke="#8b95a7" stroke-width="2" stroke-dasharray="5 4"/>';
+    tp.forEach(p => s += '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.5" fill="#8b95a7"/>');
+  }
+  SER.forEach(k => {
     const pts = mons.map((mk,i) => sum(mk,k) ? [x(i), yv(sum(mk,k))] : null).filter(Boolean);
     if (pts.length > 1) s += '<path d="'+pts.map((p,i) => (i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ")+'" fill="none" stroke="'+EX[k].color+'" stroke-width="2.5" stroke-linejoin="round"/>';
     pts.forEach(p => s += '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="'+EX[k].color+'"/>');
@@ -910,7 +934,7 @@ function renderYear(el, det){
   mons.forEach((mk,i) => {
     const isC = mk === cmk, fut = mk > cmk, col = isC ? "var(--accent)" : "var(--mute)", nmz = new Date(y, i, 1).toLocaleDateString("fr-FR", {month:"short"}).replace(".", "");
     s += '<text x="'+x(i)+'" y="'+(H-24)+'" text-anchor="middle" font-size="10" font-weight="'+(isC ? 800 : 700)+'" fill="'+col+'" opacity="'+(fut ? .45 : 1)+'">'+nmz+'</text>';
-    const oth = KEYS.filter(k => typeOf(k) !== "reps" && visK(k) && by[mk] && by[mk][k]), bw = Math.min(13, (CW-4)/Math.max(1, oth.length));
+    const oth = met === "sess" ? [] : KEYS.filter(k => typeOf(k) !== "reps" && visK(k) && by[mk] && by[mk][k]), bw = Math.min(13, (CW-4)/Math.max(1, oth.length));
     oth.forEach((k,j) => { s += '<rect x="'+(x(i)-oth.length*bw/2+j*bw+1)+'" y="'+(H-10)+'" width="'+Math.max(2, bw-2)+'" height="5" rx="2" fill="'+EX[k].color+'"/>'; });
     s += '<rect class="pt" data-i="'+i+'" x="'+(x(i)-CW/2)+'" y="0" width="'+CW+'" height="'+H+'" fill="transparent" tabindex="0" role="button" aria-label="Détail de '+nmz+'"/>';
   });
@@ -919,10 +943,11 @@ function renderYear(el, det){
   const show = i => {
     const mk = mons[i], line = el.querySelector("#sel");
     line.setAttribute("x1", x(i)); line.setAttribute("x2", x(i));
-    const parts = KEYS.filter(k => visK(k) && by[mk] && by[mk][k]).map(k => {
+    const parts = met !== "reps" ? SER.filter(k => by[mk] && by[mk][k]).map(k => EX[k].name + " " + mfmt(met, MET[met].f(by[mk][k]))) : KEYS.filter(k => visK(k) && by[mk] && by[mk][k]).map(k => {
       const l = by[mk][k], ty = typeOf(k);
       return EX[k].name + " " + (ty === "reps" ? r1(l.reduce((a,e) => a + total(e), 0)).toLocaleString("fr-FR") + " reps (" + nsd(l) + ")" : ty === "km" ? r1(l.reduce((a,e) => a + e.km, 0)) + " km" : ty === "interval" ? r1(l.reduce((a,e) => a + ivDist(e), 0) / 1000) + " km (" + nsd(l) + ")" : new Set(l.map(e => e.date)).size + " séances");
     });
+    if (met === "sess" && totM(mk)) parts.push("Total " + totM(mk) + " jour" + (totM(mk) > 1 ? "s" : "") + " d’entraînement");
     det.textContent = new Date(y, i, 1).toLocaleDateString("fr-FR", {month:"long", year:"numeric"}) + " : " + (parts.length ? parts.join(" · ") : "rien d’enregistré");
   };
   el.querySelectorAll(".pt").forEach(r => {
@@ -933,6 +958,41 @@ function renderYear(el, det){
   if (sel < 0) { const w = mons.map((mk,i) => by[mk] ? i : -1).filter(i => i >= 0); sel = w.length ? w[w.length-1] : 0; }
   show(sel);
   el.scrollLeft = 0;
+}
+
+function renderCompare(el, det, met){
+  const [y, m] = month.split("-").map(Number), cmM = month, pmM = iso(new Date(y, m - 2, 1)).slice(0, 7), src = flog().filter(e => e.ex !== "repos");
+  const mn = (yy, mm) => new Date(yy, mm, 1).toLocaleDateString("fr-FR", {month:"short"}).replace(".", "");
+  const cn = mn(y, m - 1), pn = mn(y, m - 2), keys = (met === "sess" ? KEYS : LIFT).filter(visK).filter(inP);
+  const val = (mk, k) => { const l = src.filter(e => e.ex === k && e.date.slice(0, 7) === mk); return l.length ? MET[met].f(l) : 0; };
+  const cats = keys.map(k => ({name:EX[k].name, a:val(pmM, k), b:val(cmM, k), color:EX[k].color}));
+  if (met === "sess") { const dd = mk => new Set(src.filter(e => e.date.slice(0, 7) === mk && visK(e.ex)).map(e => e.date)).size; cats.unshift({name:"Total", a:dd(pmM), b:dd(cmM), color:"#8b95a7"}); }
+  const shown = cats.filter(c => c.a > 0 || c.b > 0);
+  if (!shown.length) { el.innerHTML = '<p class="empty" style="margin:0">Rien à comparer pour ces deux mois.</p>'; det.textContent = ""; return; }
+  const avail = Math.max(240, el.clientWidth || 300), GW = Math.max(66, Math.floor(avail / shown.length)), W = shown.length * GW, H = 220, T = 26, B = 40;
+  const max = Math.max(1, ...shown.flatMap(c => [c.a, c.b])) * 1.12, yv = v => T + (H - T - B) * (1 - v / max), bw = Math.min(28, (GW - 16) / 2);
+  let s = '<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Comparaison '+cn+' contre '+pn+'">';
+  s += '<text x="'+(W-4)+'" y="12" text-anchor="end" font-size="10" font-weight="700" fill="var(--mute)">'+MET[met].unit+' · clair = '+pn+', plein = '+cn+'</text>';
+  s += '<line x1="0" x2="'+W+'" y1="'+(H-B)+'" y2="'+(H-B)+'" stroke="var(--line)"/><line id="sel" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--mute)" stroke-dasharray="3 3"/>';
+  shown.forEach((c, i) => {
+    const cx = GW * i + GW / 2;
+    [[c.a, cx - bw - 1, .35], [c.b, cx + 1, 1]].forEach(([v, bx, op]) => {
+      const top = yv(v);
+      s += '<rect x="'+bx+'" y="'+top+'" width="'+bw+'" height="'+Math.max(0, H - B - top)+'" rx="5" fill="'+c.color+'" opacity="'+op+'"/>';
+      if (v > 0) s += '<text x="'+(bx + bw/2)+'" y="'+(top - 4)+'" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ink)">'+nfr(v)+'</text>';
+    });
+    s += '<text x="'+cx+'" y="'+(H - 20)+'" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">'+esc(c.name.length > 9 ? c.name.slice(0, 8) + "…" : c.name)+'</text>';
+    s += '<rect class="pt" data-i="'+i+'" x="'+(GW * i)+'" y="0" width="'+GW+'" height="'+H+'" fill="transparent" tabindex="0" role="button" aria-label="Détail '+esc(c.name)+'"/>';
+  });
+  el.innerHTML = s + '</svg>';
+  const show = i => {
+    const c = shown[i], line = el.querySelector("#sel"), cx = GW * i + GW / 2;
+    line.setAttribute("x1", cx); line.setAttribute("x2", cx);
+    const d = c.a ? Math.round((c.b - c.a) / c.a * 100) : null;
+    det.textContent = c.name + " : " + cn + " " + mfmt(met, c.b) + " · " + pn + " " + mfmt(met, c.a) + (d === null ? (c.b ? " (nouveau)" : "") : d === 0 ? " (=)" : d > 0 ? " (▲ +" + d + " %)" : " (▼ −" + Math.abs(d) + " %)");
+  };
+  el.querySelectorAll(".pt").forEach(r => { r.onclick = () => show(+r.dataset.i); r.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); show(+r.dataset.i); } }; });
+  show(0); el.scrollLeft = 0;
 }
 
 let editDay = null, selDay = null, delArmed = null, dayLocked = false;
@@ -1067,7 +1127,7 @@ function renderAll(){
   if (!EX[current]) current = "pompes";
   renderNext();
   if (!sugApplied && SUG) { current = SUG; sugApplied = true; }
-  renderChips(); prefill(); renderPG(); renderMonth(); renderHist(); renderPR(); renderStreak(); celebrate();
+  renderChips(); prefill(); renderPG(); renderMonth(); renderHist(); renderPR(); renderStreak(); renderRest(); celebrate();
 }
 
 const saveBtn = document.getElementById("save");
@@ -1465,14 +1525,14 @@ function renderTimer(){
   renderMini();
 }
 function tick(){
-  if (M.running && mElapsed() >= mTotal()) { M.acc = mTotal(); M.running = false; M.done = true; playSnd(cfg.sound.tmr, "end"); notify("Minuteur terminé ⏳"); sync(); return; }
-  if (R.phase === "rest" && Date.now() >= R.restEnd) { R.phase = "set"; R.setStart = Date.now(); playSnd(cfg.sound.rest); notify("Repos terminé : série " + (R.sets.length + 1) + " !"); }
+  if (M.running && mElapsed() >= mTotal()) { M.acc = mTotal(); M.running = false; M.done = true; playSnd(cfg.sound.tmr, "end"); notify("⏳ Minuteur terminé", "Ton compte à rebours de " + fmtT(mTotal(), false) + " est fini.", false, true); sync(); return; }
+  if (R.phase === "rest" && Date.now() >= R.restEnd) { R.phase = "set"; R.setStart = Date.now(); playSnd(cfg.sound.rest); notify("🔁 Repos terminé", "Reprends ta série " + (R.sets.length + 1) + " : c’est parti !"); }
   if (T.running) {
     const rc = roundsCfg(), el = elapsed();
     if (rc.N) {
       const k = Math.floor(el / rc.I);
-      if (k >= rc.N) { T.acc = rc.N*rc.I; T.running = false; T.done = true; playSound("end"); notify("Rounds terminés 🎉"); sync(); return; }
-      if (k > T.fired) { T.fired = k; playSound("round"); notify("Round " + (k + 1) + " / " + rc.N); }
+      if (k >= rc.N) { T.acc = rc.N*rc.I; T.running = false; T.done = true; playSound("end"); notify("🥊 Rounds terminés 🎉", rc.R ? "Objectif : " + rc.R + " répétitions." : "Tous les rounds sont faits.", false, true); sync(); return; }
+      if (k > T.fired) { T.fired = k; playSound("round"); { const c1 = Math.round((k + 1) * rc.R / rc.N), c0 = Math.round(k * rc.R / rc.N); notify("🥊 Round " + (k + 1) + " / " + rc.N, rc.R ? "À faire : " + (c1 - c0) + " · cumul visé " + c1 + " / " + rc.R : "C’est reparti !"); } }
     }
   }
   renderChrono(); renderTimer(); renderRest(); renderCount();
@@ -1501,11 +1561,12 @@ byId("mini").onclick = () => { setTab("timer"); showTimerView(T.running || (T.ac
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && needAwake()) { if (anyRunning()) tick(); if (!T.wl) { T.wlOk = null; wake(); } } });
 
 const restMs = () => ((+cfg.rest.m || 0)*60 + (+cfg.rest.s || 0))*1000;
-const restEx = () => (cfg.rest.ex && EX[cfg.rest.ex] && typeOf(cfg.rest.ex) === "reps") ? cfg.rest.ex : "";
-function fillSel(id, val, disabled){
-  const sel = byId(id), opts = '<option value="">Aucun (ne pas enregistrer)</option>' + LIFT.map(k => '<option value="'+k+'">'+nm(k)+'</option>').join("");
+const restEx = () => { const v = (cfg.rest.ex === undefined || cfg.rest.ex === "auto") ? (SUG || "") : cfg.rest.ex; return (v && EX[v] && typeOf(v) === "reps") ? v : ""; };
+function fillSel(id, val, disabled, auto){
+  const sel = byId(id), isAuto = auto && (val === undefined || val === "auto");
+  const opts = (auto ? '<option value="auto">Exercice du jour (' + (SUG && EX[SUG] ? nm(SUG) : "aucun") + ')</option>' : '') + '<option value="">Aucun (ne pas enregistrer)</option>' + LIFT.map(k => '<option value="'+k+'">'+nm(k)+'</option>').join("");
   if (sel.dataset.sig !== opts) { sel.innerHTML = opts; sel.dataset.sig = opts; }
-  sel.value = (val && EX[val] && LIFT.includes(val)) ? val : ""; sel.disabled = !!disabled;
+  sel.value = isAuto ? "auto" : (val && EX[val] && LIFT.includes(val)) ? val : ""; sel.disabled = !!disabled;
 }
 function startRest(){ R.phase = "rest"; R.restEnd = Date.now() + restMs(); }
 function grabSet(){
@@ -1541,7 +1602,7 @@ function rStopAll(){
   playSnd(cfg.sound.start); sync();
 }
 function renderRest(){
-  fillSel("rEx", cfg.rest.ex, R.phase !== "idle");
+  fillSel("rEx", cfg.rest.ex, R.phase !== "idle", true);
   const on = R.phase !== "idle", now = Date.now(), n = R.sets.length + 1;
   byId("rM").disabled = on; byId("rS").disabled = on;
   let big, sub;
@@ -2107,20 +2168,36 @@ function renderLayUI(){
     });
   });
 }
-function notify(text){
-  if (!cfg.notifOn || document.visibilityState !== "hidden" || !window.Notification || Notification.permission !== "granted") return;
-  const opts = {body:text, icon:"icon-192.png", tag:"suivi-sport-timer", renotify:true, vibrate:[200, 100, 200]};
-  try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(reg => { if (reg) reg.showNotification("Suivi sport", opts); else new Notification("Suivi sport", opts); }); else new Notification("Suivi sport", opts); } catch (e) {}
+async function notify(title, body, force, sticky){
+  if (!cfg.notifOn || (!force && document.visibilityState !== "hidden") || !window.Notification || Notification.permission !== "granted") return;
+  const tag = "suivi-sport-" + Date.now();
+  const opts = {body, icon:"icon-192.png", badge:"icon-192.png", tag, silent:false, vibrate:[250, 120, 250, 120, 250], requireInteraction:!!sticky, timestamp:Date.now()};
+  try {
+    const reg = navigator.serviceWorker && navigator.serviceWorker.getRegistration ? await navigator.serviceWorker.getRegistration() : null;
+    if (reg) {
+      await reg.showNotification(title, opts);
+      const old = await reg.getNotifications();
+      old.filter(n => n.tag && n.tag.startsWith("suivi-sport-") && n.tag !== tag).forEach(n => n.close());
+    } else new Notification(title, opts);
+  } catch (e) { try { new Notification(title, opts); } catch (e2) {} }
 }
 function renderBgUI(){
   const ok = !!window.Notification && Notification.permission === "granted";
   byId("ntBtn").setAttribute("aria-pressed", !!cfg.notifOn && ok);
-  byId("bgHint").textContent = "Dès que tu changes d’appli, le téléphone met cette appli en pause : elle ne peut plus faire sonner le chrono à l’heure exacte, et il n’existe pas de moyen de le programmer depuis une appli web sans serveur. Cette option affiche une notification quand un minuteur se termine alors que l’appli n’est plus à l’écran, mais seulement si le téléphone ne l’a pas déjà mise en pause." + (window.Notification ? (Notification.permission === "denied" ? " Les notifications sont refusées dans les réglages de ton téléphone." : "") : " Non disponible ici.");
+  byId("bgHint").textContent = "Dès que tu changes d’appli, le téléphone met cette appli en pause : elle ne peut plus faire sonner le chrono à l’heure exacte, et il n’existe pas de moyen de le programmer depuis une appli web sans serveur. Cette option affiche une notification quand un minuteur, un repos ou un round se termine alors que l’appli n’est plus à l’écran, mais seulement si le téléphone ne l’a pas déjà mise en pause. Chaque notification dit ce qui arrive (« Repos terminé : reprends ta série 3 »)." + (window.Notification ? (Notification.permission === "denied" ? " Les notifications sont refusées dans les réglages de ton téléphone." : "") : " Non disponible ici.") + " Si elles n’apparaissent que dans la liste des notifications, règle leur style sur « Bannières » ou « Alertes » (iPhone : Réglages → Notifications → Suivi sport ; Android : appui long sur une notification → importance « Alerte » ou « Urgente ») et vérifie que le mode Ne pas déranger est désactivé. Utilise « Tester (5 s) » puis quitte l’appli pour voir le résultat.";
 }
 byId("ntBtn").onclick = async () => {
   if (cfg.notifOn) { cfg.notifOn = false; saveCfg(); renderBgUI(); return; }
   try { if (window.Notification && Notification.permission !== "granted") await Notification.requestPermission(); cfg.notifOn = !!window.Notification && Notification.permission === "granted"; } catch (e) { cfg.notifOn = false; }
   saveCfg(); renderBgUI();
+};
+byId("ntTest").onclick = async () => {
+  if (!window.Notification) { byId("bgHint").textContent = "Les notifications ne sont pas disponibles ici."; return; }
+  if (Notification.permission !== "granted") { try { await Notification.requestPermission(); } catch (e) {} }
+  cfg.notifOn = Notification.permission === "granted"; saveCfg(); renderBgUI();
+  if (!cfg.notifOn) return;
+  byId("ntTest").textContent = "Notification dans 5 s… quitte l’appli";
+  setTimeout(() => { notify("🔔 Test de notification", "Voilà à quoi ressemblent tes alertes : repos terminé, round, minuteur…", true); byId("ntTest").textContent = "Tester (5 s)"; }, 5000);
 };
 renderBgUI();
 const DD = [["L",1],["M",2],["M",3],["J",4],["V",5],["S",6],["D",0]];

@@ -1,5 +1,5 @@
 // Suivi sport — service worker : fonctionne hors connexion et se met à jour tout seul.
-const CACHE = "suivi-sport-v2";
+const CACHE = "suivi-sport-v3";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
@@ -22,4 +22,13 @@ self.addEventListener("fetch", e => {
   // fichiers de l’appli : réseau d’abord (revalidé, pour voir les mises à jour tout de suite), sinon la copie du téléphone
   e.respondWith(fetch(req, {cache: "no-cache"}).then(res => { const cp = res.clone(); caches.open(CACHE).then(c => c.put(req, cp)); return res; })
     .catch(() => caches.match(req).then(hit => hit || caches.match("index.html"))));
+});
+
+// toucher une notification : on revient dans l’appli (ou on l’ouvre)
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({type: "window", includeUncontrolled: true}).then(list => {
+    for (const c of list) { if ("focus" in c) return c.focus(); }
+    return self.clients.openWindow("./");
+  }));
 });
